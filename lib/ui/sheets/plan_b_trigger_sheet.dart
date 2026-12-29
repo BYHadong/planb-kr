@@ -280,7 +280,7 @@ class _PlanBTriggerSheetState extends ConsumerState<PlanBTriggerSheet> {
                           style: IconButton.styleFrom(
                             backgroundColor: _isVoiceActive
                                 ? colors.marginCritical
-                                : colors.commandBarBg,
+                                : colors.commandMicBg,
                             shape: RoundedRectangleBorder(
                               borderRadius:
                                   BorderRadius.circular(AppTokens.radiusSm + 2),
@@ -292,7 +292,7 @@ class _PlanBTriggerSheetState extends ConsumerState<PlanBTriggerSheet> {
                                 : Icons.mic_rounded,
                             color: _isVoiceActive
                                 ? Colors.white
-                                : colors.commandMicBg,
+                                : colors.commandMicFg,
                           ),
                         ),
                       ),

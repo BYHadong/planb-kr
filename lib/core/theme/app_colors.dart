@@ -1,12 +1,14 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-/// Semantic color tokens for PlanB KR's Korean Mobility Cockpit & Route Ledger.
+/// Semantic color tokens for PlanB KR's airy Korean leisure travel palette
+/// (inspired by Triple / Toss Travel).
 ///
-/// Light mode draws from Korean Expressway Signpost Cobalt + Slate Ink anchors.
-/// Dark mode mirrors a ccNC Night Driving Instrument Cluster (obsidian + sky
-/// cobalt + warm amber-gold LOCK rails). Crimson is reserved exclusively for
-/// real `< 10분` critical deadline overruns and conflict warnings.
+/// Light mode uses soft cloud `#F7F8FA`, crisp white plaques, delicate
+/// `#E6ECF2` borders, and friendly Travel Azure `#2563EB`.
+/// Dark mode uses calm twilight `#0F141F` with sky-blue `#60A5FA` accents and
+/// subtle warm amber `#FBBF24` LOCK indicators. Crimson is reserved strictly
+/// for real `< 10분` critical deadline overruns and conflict warnings.
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -46,6 +48,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.commandBarFg,
     required this.commandMicBg,
     required this.commandMicFg,
+    required this.navSurface,
+    required this.navIndicator,
   });
 
   final Color primary;
@@ -84,84 +88,90 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color commandBarFg;
   final Color commandMicBg;
   final Color commandMicFg;
+  final Color navSurface;
+  final Color navIndicator;
 
   static const AppColors light = AppColors(
-    primary: Color(0xFF1252BA),
+    primary: Color(0xFF2563EB),
     onPrimary: Color(0xFFFFFFFF),
-    secondary: Color(0xFF0284C7),
-    background: Color(0xFFF4F6FA),
+    secondary: Color(0xFF0EA5E9),
+    background: Color(0xFFF7F8FA),
     surface: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFEBEEF5),
-    border: Color(0xFFD5DCE8),
+    surfaceMuted: Color(0xFFF1F5F9),
+    border: Color(0xFFE6ECF2),
     textPrimary: Color(0xFF0F172A),
     textSecondary: Color(0xFF475569),
     textMuted: Color(0xFF64748B),
-    lockBg: Color(0xFFF8FAFC),
-    lockBorder: Color(0xFFCBD5E1),
-    lockAccent: Color(0xFF1E293B),
+    lockBg: Color(0xFFFAFBFD),
+    lockBorder: Color(0xFFDCE3EC),
+    lockAccent: Color(0xFF475569),
     lockText: Color(0xFF1E293B),
-    lockBadge: Color(0xFF1E293B),
+    lockBadge: Color(0xFF334155),
     lockSealBg: Color(0xFFFEF3C7),
     lockSealFg: Color(0xFFB45309),
-    flexBg: Color(0xFFEFF5FF),
-    flexBorder: Color(0xFF1252BA),
-    flexText: Color(0xFF0F3D8A),
-    flexBadge: Color(0xFF1252BA),
-    marginSafe: Color(0xFF047857),
+    flexBg: Color(0xFFEFF6FF),
+    flexBorder: Color(0xFF2563EB),
+    flexText: Color(0xFF1D4ED8),
+    flexBadge: Color(0xFF2563EB),
+    marginSafe: Color(0xFF059669),
     marginSafeBg: Color(0xFFECFDF5),
     marginTight: Color(0xFFB45309),
     marginTightBg: Color(0xFFFFFBEB),
     marginCritical: Color(0xFFDC2626),
     marginCriticalBg: Color(0xFFFEF2F2),
-    rainAccent: Color(0xFF0369A1),
+    rainAccent: Color(0xFF0284C7),
     rainBg: Color(0xFFE0F2FE),
     offlineAccent: Color(0xFFC2410C),
     offlineBg: Color(0xFFFFF1E6),
     chipOverlay: Color(0xE6FFFFFF),
-    commandBarBg: Color(0xFF0F2957),
-    commandBarFg: Color(0xFFFFFFFF),
-    commandMicBg: Color(0xFFFBBF24),
-    commandMicFg: Color(0xFF0F172A),
+    commandBarBg: Color(0xFFEFF6FF),
+    commandBarFg: Color(0xFF1E3A8A),
+    commandMicBg: Color(0xFF2563EB),
+    commandMicFg: Color(0xFFFFFFFF),
+    navSurface: Color(0xFFFFFFFF),
+    navIndicator: Color(0xFFEFF6FF),
   );
 
-  /// ccNC Night Driving Instrument Cluster palette (>= 4.5:1 text contrast).
+  /// Calm twilight dark mode palette (>= 4.5:1 text contrast).
   static const AppColors dark = AppColors(
-    primary: Color(0xFF5B9BFF),
-    onPrimary: Color(0xFF07111F),
+    primary: Color(0xFF60A5FA),
+    onPrimary: Color(0xFF0B1120),
     secondary: Color(0xFF38BDF8),
-    background: Color(0xFF0A0E17),
-    surface: Color(0xFF121826),
-    surfaceMuted: Color(0xFF1A2336),
-    border: Color(0xFF26334D),
+    background: Color(0xFF0F141F),
+    surface: Color(0xFF171E2E),
+    surfaceMuted: Color(0xFF202A3E),
+    border: Color(0xFF253047),
     textPrimary: Color(0xFFF1F5F9),
     textSecondary: Color(0xFFCBD5E1),
-    textMuted: Color(0xFF8C9BB5),
-    lockBg: Color(0xFF151E30),
-    lockBorder: Color(0xFF2D3B56),
-    lockAccent: Color(0xFFF59E0B),
+    textMuted: Color(0xFF8E9DB5),
+    lockBg: Color(0xFF151C2B),
+    lockBorder: Color(0xFF2A364F),
+    lockAccent: Color(0xFFFBBF24),
     lockText: Color(0xFFFDE68A),
     lockBadge: Color(0xFF334155),
-    lockSealBg: Color(0xFF3B2806),
+    lockSealBg: Color(0xFF3A2807),
     lockSealFg: Color(0xFFFBBF24),
-    flexBg: Color(0xFF112240),
-    flexBorder: Color(0xFF5B9BFF),
+    flexBg: Color(0xFF1A2B4A),
+    flexBorder: Color(0xFF60A5FA),
     flexText: Color(0xFFBFDBFE),
     flexBadge: Color(0xFF2563EB),
     marginSafe: Color(0xFF34D399),
-    marginSafeBg: Color(0xFF063A2C),
+    marginSafeBg: Color(0xFF0B3529),
     marginTight: Color(0xFFFBBF24),
-    marginTightBg: Color(0xFF3A2404),
+    marginTightBg: Color(0xFF382408),
     marginCritical: Color(0xFFEF4444),
-    marginCriticalBg: Color(0xFF2E1419),
+    marginCriticalBg: Color(0xFF31161C),
     rainAccent: Color(0xFF7DD3FC),
-    rainBg: Color(0xFF0C3654),
+    rainBg: Color(0xFF0F3550),
     offlineAccent: Color(0xFFFB923C),
-    offlineBg: Color(0xFF381A0A),
-    chipOverlay: Color(0xCC1A2336),
-    commandBarBg: Color(0xFF1C3C78),
-    commandBarFg: Color(0xFFF8FAFC),
-    commandMicBg: Color(0xFFFBBF24),
-    commandMicFg: Color(0xFF0A0E17),
+    offlineBg: Color(0xFF381C0C),
+    chipOverlay: Color(0xCC202A3E),
+    commandBarBg: Color(0xFF1A2B4A),
+    commandBarFg: Color(0xFFDBEAFE),
+    commandMicBg: Color(0xFF60A5FA),
+    commandMicFg: Color(0xFF0B1120),
+    navSurface: Color(0xFF141B29),
+    navIndicator: Color(0xFF1E2D4A),
   );
 
   static AppColors of(BuildContext context) {
@@ -208,6 +218,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? commandBarFg,
     Color? commandMicBg,
     Color? commandMicFg,
+    Color? navSurface,
+    Color? navIndicator,
   }) {
     return AppColors(
       primary: primary ?? this.primary,
@@ -246,6 +258,8 @@ class AppColors extends ThemeExtension<AppColors> {
       commandBarFg: commandBarFg ?? this.commandBarFg,
       commandMicBg: commandMicBg ?? this.commandMicBg,
       commandMicFg: commandMicFg ?? this.commandMicFg,
+      navSurface: navSurface ?? this.navSurface,
+      navIndicator: navIndicator ?? this.navIndicator,
     );
   }
 
@@ -290,6 +304,8 @@ class AppColors extends ThemeExtension<AppColors> {
       commandBarFg: Color.lerp(commandBarFg, other.commandBarFg, t)!,
       commandMicBg: Color.lerp(commandMicBg, other.commandMicBg, t)!,
       commandMicFg: Color.lerp(commandMicFg, other.commandMicFg, t)!,
+      navSurface: Color.lerp(navSurface, other.navSurface, t)!,
+      navIndicator: Color.lerp(navIndicator, other.navIndicator, t)!,
     );
   }
 }

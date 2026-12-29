@@ -143,11 +143,17 @@ class TripController extends Notifier<TripState> {
       selectedDayIndex: 0,
       pendingPatch: null,
       pendingValidation: null,
+      reservationDrafts: const <ReservationDraft>[],
+      nearbyParkings: const <ParkingCandidate>[],
+      inferencePhase: InferencePhase.idle,
       statusMessage: '"${trip.title}" 일정을 불러왔습니다.',
       errorMessage: null,
     );
     await refreshWeather();
   }
+
+  /// Switches the active demo itinerary (e.g., 제주 ↔ 강릉) cleanly.
+  Future<void> switchDemoTrip(TripPlan trip) => loadTrip(trip);
 
   void selectDay(int dayIndex) {
     final trip = state.activeTrip;

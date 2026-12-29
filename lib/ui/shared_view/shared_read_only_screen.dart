@@ -235,7 +235,7 @@ class SharedReadOnlyScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
-                          color: colors.commandMicBg,
+                          color: colors.primary,
                           letterSpacing: 0.2,
                         ),
                       ),

@@ -36,14 +36,9 @@ class PlanBApp extends ConsumerStatefulWidget {
 }
 
 class _PlanBAppState extends ConsumerState<PlanBApp> {
-  late final GoRouter _router;
-  late final bool _ownsRouter;
-
   @override
   void initState() {
     super.initState();
-    _ownsRouter = widget.router == null;
-    _router = widget.router ?? createAppRouter();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(tripControllerProvider.notifier).initialize(
@@ -53,15 +48,8 @@ class _PlanBAppState extends ConsumerState<PlanBApp> {
   }
 
   @override
-  void dispose() {
-    if (_ownsRouter) {
-      _router.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final router = widget.router ?? ref.watch(appRouterProvider);
     final themeMode = ref.watch(
       tripControllerProvider.select((s) => s.themeMode),
     );
@@ -83,7 +71,7 @@ class _PlanBAppState extends ConsumerState<PlanBApp> {
         // ignore: deprecated_member_use
         GlobalCupertinoLocalizations.delegate,
       ],
-      routerConfig: _router,
+      routerConfig: router,
     );
   }
 }

@@ -6,8 +6,8 @@ import '../../core/theme/app_tokens.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/travel_segment.dart';
 
-/// Precision vertical route-track segment showing tabular driving distance,
-/// duration, walk buffer, and color-coded `반납 마감 여유` gauge chip.
+/// Slim, airy vertical route thread showing tabular distance, driving time,
+/// walk buffer, and delicate `반납 마감 여유` pill between events.
 class TravelConnectorRow extends StatelessWidget {
   const TravelConnectorRow({
     super.key,
@@ -24,14 +24,13 @@ class TravelConnectorRow extends StatelessWidget {
     final bufferMinutes = segment.nextLockBufferMinutes;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          // Vertical route-track rail with centered telemetry node
           SizedBox(
-            width: 28,
-            height: 52,
+            width: 22,
+            height: 44,
             child: CustomPaint(
               painter: _RouteRailPainter(
                 railColor: colors.border,
@@ -43,44 +42,34 @@ class TravelConnectorRow extends StatelessWidget {
           const SizedBox(width: AppTokens.spaceSm),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
+              padding: const EdgeInsets.symmetric(vertical: 4),
               child: Wrap(
                 spacing: AppTokens.spaceSm,
-                runSpacing: 5,
+                runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.surfaceMuted,
-                      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(
-                          Icons.directions_car_rounded,
-                          size: 14,
-                          color: colors.textSecondary,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            '${segment.distanceKm.toStringAsFixed(1)}km  '
-                            '차량 ${segment.driveMinutes}분',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: colors.textSecondary,
-                              fontFeatures: AppTokens.tabularFigures,
-                            ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        Icons.directions_car_rounded,
+                        size: 13.5,
+                        color: colors.textMuted,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          '${segment.distanceKm.toStringAsFixed(1)}km  '
+                          '${segment.driveMinutes}분',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: colors.textSecondary,
+                            fontFeatures: AppTokens.tabularFigures,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                   if (segment.walkBufferMinutes > 0)
                     Row(
@@ -88,7 +77,7 @@ class TravelConnectorRow extends StatelessWidget {
                       children: <Widget>[
                         Icon(
                           Icons.directions_walk_rounded,
-                          size: 14,
+                          size: 13,
                           color: colors.textMuted,
                         ),
                         const SizedBox(width: 2),
@@ -96,8 +85,8 @@ class TravelConnectorRow extends StatelessWidget {
                           child: Text(
                             '도보 ${segment.walkBufferMinutes}분',
                             style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
                               color: colors.textMuted,
                               fontFeatures: AppTokens.tabularFigures,
                             ),
@@ -108,36 +97,33 @@ class TravelConnectorRow extends StatelessWidget {
                   if (bufferMinutes != null)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 3.5,
+                        horizontal: 8,
+                        vertical: 3,
                       ),
                       decoration: BoxDecoration(
                         color: marginBg,
-                        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-                        border: Border.all(
-                          color: marginColor.withValues(alpha: 0.4),
-                        ),
+                        borderRadius: BorderRadius.circular(AppTokens.radiusXl),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           Container(
-                            width: 6,
-                            height: 6,
+                            width: 5,
+                            height: 5,
                             decoration: BoxDecoration(
                               color: marginColor,
                               shape: BoxShape.circle,
                             ),
                           ),
-                          const SizedBox(width: 5),
+                          const SizedBox(width: 4.5),
                           Flexible(
                             child: Text(
                               '반납 마감 여유 '
                               '${bufferMinutes >= 0 ? '+$bufferMinutes분' : '$bufferMinutes분'} '
                               '(${segment.marginLevel.label})',
                               style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
                                 color: marginColor,
                                 fontFeatures: AppTokens.tabularFigures,
                               ),
@@ -188,38 +174,21 @@ class _RouteRailPainter extends CustomPainter {
     final cx = size.width / 2;
     final cy = size.height / 2;
 
-    final dashPaint = Paint()
+    final linePaint = Paint()
       ..color = railColor
-      ..strokeWidth = 2.0
+      ..strokeWidth = 1.6
       ..strokeCap = StrokeCap.round;
 
-    // Upper dashed line segments
-    canvas.drawLine(Offset(cx, 2), Offset(cx, cy - 10), dashPaint);
-    // Lower dashed line segments
-    canvas.drawLine(
-      Offset(cx, cy + 10),
-      Offset(cx, size.height - 2),
-      dashPaint,
-    );
+    canvas.drawLine(Offset(cx, 2), Offset(cx, cy - 8), linePaint);
+    canvas.drawLine(Offset(cx, cy + 8), Offset(cx, size.height - 2), linePaint);
 
-    // Center telemetry node ring
+    canvas.drawCircle(Offset(cx, cy), 5.0, Paint()..color = surfaceColor);
     canvas.drawCircle(
       Offset(cx, cy),
-      6.5,
-      Paint()..color = surfaceColor,
+      4.2,
+      Paint()..color = nodeColor.withValues(alpha: 0.22),
     );
-    canvas.drawCircle(
-      Offset(cx, cy),
-      5.5,
-      Paint()
-        ..color = nodeColor.withValues(alpha: 0.25)
-        ..style = PaintingStyle.fill,
-    );
-    canvas.drawCircle(
-      Offset(cx, cy),
-      3.0,
-      Paint()..color = nodeColor,
-    );
+    canvas.drawCircle(Offset(cx, cy), 2.3, Paint()..color = nodeColor);
   }
 
   @override

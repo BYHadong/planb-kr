@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'app_tokens.dart';
 
-/// Material 3 light & ccNC night-driving dark themes for PlanB KR.
+/// Material 3 light & calm twilight dark themes for PlanB KR.
 abstract final class AppTheme {
   static ThemeData light() => _build(Brightness.light, AppColors.light);
 
@@ -62,10 +62,37 @@ abstract final class AppTheme {
         color: colors.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
           side: BorderSide(color: colors.border),
         ),
         margin: EdgeInsets.zero,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        height: AppTokens.kBottomNavHeight,
+        elevation: 0,
+        backgroundColor: colors.navSurface,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: colors.navIndicator,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+        ),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+            letterSpacing: -0.2,
+            color: isSelected ? colors.primary : colors.textMuted,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            size: 23,
+            color: isSelected ? colors.primary : colors.textMuted,
+          );
+        }),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -90,8 +117,8 @@ abstract final class AppTheme {
           foregroundColor: colors.primary,
           backgroundColor: colors.surface,
           side: BorderSide(
-            color: isDark ? colors.border : colors.primary.withValues(alpha: 0.45),
-            width: 1.3,
+            color: isDark ? colors.border : colors.primary.withValues(alpha: 0.35),
+            width: 1.2,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppTokens.radiusMd),
@@ -142,7 +169,7 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-          borderSide: BorderSide(color: colors.primary, width: 1.8),
+          borderSide: BorderSide(color: colors.primary, width: 1.6),
         ),
       ),
       sliderTheme: SliderThemeData(
@@ -150,10 +177,22 @@ abstract final class AppTheme {
         inactiveTrackColor: colors.surfaceMuted,
         thumbColor: colors.primary,
         overlayColor: colors.primary.withValues(alpha: 0.14),
-        valueIndicatorColor: colors.lockAccent,
+        valueIndicatorColor: colors.primary,
         valueIndicatorTextStyle: const TextStyle(
           fontWeight: FontWeight.w700,
           fontFeatures: AppTokens.tabularFigures,
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          selectedBackgroundColor: colors.flexBg,
+          selectedForegroundColor: colors.primary,
+          foregroundColor: colors.textSecondary,
+          side: BorderSide(color: colors.border),
+          textStyle: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
@@ -163,7 +202,8 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFF0F172A),
+        backgroundColor:
+            isDark ? const Color(0xFF1E293B) : const Color(0xFF0F172A),
         contentTextStyle: const TextStyle(
           color: Colors.white,
           fontSize: 14,
