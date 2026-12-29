@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/enums.dart';
+import 'planb_icons.dart';
 
 /// Bottom sheet allowing the driver to pick a Korean navigation app
-/// (`카카오내비`, `티맵`, or `네이버지도`) and invoke deep-link launch.
+/// (`카카오내비`, `티맵`, or `네이버지도`) with distinctive brand vector tiles.
 class NavAppPickerSheet extends StatelessWidget {
   const NavAppPickerSheet({
     super.key,
@@ -26,9 +27,10 @@ class NavAppPickerSheet extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: colors.surface,
+      constraints: const BoxConstraints(maxWidth: 760),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppTokens.radiusLg),
+          top: Radius.circular(AppTokens.radiusXl),
         ),
       ),
       builder: (sheetContext) => NavAppPickerSheet(
@@ -58,7 +60,7 @@ class NavAppPickerSheet extends StatelessWidget {
             children: <Widget>[
               Center(
                 child: Container(
-                  width: 40,
+                  width: 38,
                   height: 4,
                   decoration: BoxDecoration(
                     color: colors.border,
@@ -67,65 +69,98 @@ class NavAppPickerSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AppTokens.spaceMd),
-              Text(
-                '내비게이션 앱 선택',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: colors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: AppTokens.spaceXs),
-              Text(
-                '목적지: $destinationName',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: colors.textSecondary,
-                ),
+              Row(
+                children: <Widget>[
+                  const PlanBBrandMark(size: 32),
+                  const SizedBox(width: AppTokens.spaceSm + 2),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          '내비게이션 앱 선택',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '목적지: $destinationName',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: AppTokens.spaceLg),
               for (final app in NavAppType.values) ...<Widget>[
-                SizedBox(
-                  height: AppTokens.kMinDriverTouchHeight,
-                  child: OutlinedButton(
-                    onPressed: () => onSelectApp(app),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colors.textPrimary,
-                      side: BorderSide(
-                        color: _accentColor(app, isDark: isDark),
-                        width: 1.5,
+                Material(
+                  color: isDark ? colors.surfaceMuted : colors.background,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                    side: BorderSide(color: colors.border),
+                  ),
+                  child: InkWell(
+                    onTap: () => onSelectApp(app),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: AppTokens.kMinDriverTouchHeight + 6,
                       ),
-                      alignment: Alignment.centerLeft,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppTokens.spaceLg,
-                      ),
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        Icon(
-                          Icons.navigation_rounded,
-                          color: _accentColor(app, isDark: isDark),
-                          size: 22,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppTokens.spaceMd + 2,
+                          vertical: AppTokens.spaceSm,
                         ),
-                        const SizedBox(width: AppTokens.spaceMd),
-                        Expanded(
-                          child: Text(
-                            app.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
+                        child: Row(
+                          children: <Widget>[
+                            NavServiceEmblem(appType: app, size: 40),
+                            const SizedBox(width: AppTokens.spaceMd),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: <Widget>[
+                                  Text(
+                                    app.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.3,
+                                      color: colors.textPrimary,
+                                    ),
+                                  ),
+                                  Text(
+                                    _subtitle(app),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: colors.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: colors.textMuted,
+                            ),
+                          ],
                         ),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          color: colors.textMuted,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -138,14 +173,11 @@ class NavAppPickerSheet extends StatelessWidget {
     );
   }
 
-  static Color _accentColor(NavAppType app, {required bool isDark}) {
+  static String _subtitle(NavAppType app) {
     return switch (app) {
-      NavAppType.kakaoNavi =>
-        isDark ? const Color(0xFFFACC15) : const Color(0xFFCA8A04),
-      NavAppType.tmap =>
-        isDark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8),
-      NavAppType.naverMap =>
-        isDark ? const Color(0xFF34D399) : const Color(0xFF047857),
+      NavAppType.kakaoNavi => '카카오맵 · 음성 길안내 연동',
+      NavAppType.tmap => '실시간 교통 우회 경로',
+      NavAppType.naverMap => '도보·주차장 상세 지도',
     };
   }
 }

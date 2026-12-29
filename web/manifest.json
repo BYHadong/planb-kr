@@ -1,11 +1,11 @@
 {
-    "name": "plan_b_trip",
-    "short_name": "plan_b_trip",
+    "name": "PlanB KR",
+    "short_name": "PlanB KR",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0A0E17",
+    "theme_color": "#1252BA",
+    "description": "국내 렌터카·자유여행 플랜B 리모컨 — 기상 악화·휴무·주차 이슈 발생 시 검증된 JSON Patch로 일정을 즉시 재조정합니다.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

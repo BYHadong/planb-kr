@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 100" width="460" height="100" role="img" aria-label="PlanB KR — 국내 렌터카·자유여행 플랜B 리모컨">
+  <defs>
+    <linearGradient id="signpost-bg-dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A2558"/>
+      <stop offset="52%" stop-color="#0D3B8E"/>
+      <stop offset="100%" stop-color="#1252BA"/>
+    </linearGradient>
+    <linearGradient id="route-grad-dark" x1="0.35" y1="0.78" x2="0.68" y2="0.24">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="36%" stop-color="#FFFFFF"/>
+      <stop offset="82%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+    <radialGradient id="amber-glow-dark" cx="0.68" cy="0.26" r="0.30">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#FBBF24" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Signpost Icon Tile -->
+  <g transform="translate(8, 10)">
+    <rect width="80" height="80" rx="18" fill="url(#signpost-bg-dark)"/>
+    <rect width="80" height="80" rx="18" fill="url(#amber-glow-dark)"/>
+    <rect x="4.5" y="4.5" width="71" height="71" rx="13.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1.5"/>
+
+    <!-- Blocked Plan A Ghost Stub -->
+    <line x1="29.2" y1="43.2" x2="29.2" y2="29.8" stroke="#DBEAFE" stroke-opacity="0.36" stroke-width="5.6" stroke-linecap="round"/>
+    <!-- Subtle Raindrop Block Dot -->
+    <path d="M29.2 13.8 C29.2 13.8 25.4 18.6 25.4 20.8 A3.8 3.8 0 0 0 33.0 20.8 C33.0 18.6 29.2 13.8 29.2 13.8 Z" fill="#BAE6FD" fill-opacity="0.88"/>
+
+    <!-- Active Plan B Bifurcating Route -->
+    <path d="M29.2 61.4 L29.2 49.4 C29.2 35.2 40.4 31.6 51.0 22.6" fill="none" stroke="url(#route-grad-dark)" stroke-width="7.8" stroke-linecap="round"/>
+
+    <!-- Directional Navigation Arrow Chevron -->
+    <polygon points="59.8,14.8 41.8,17.2 50.4,23.2 52.2,33.6" fill="#FBBF24"/>
+    <polygon points="59.8,14.8 41.8,17.2 50.4,23.2" fill="#FDE68A" fill-opacity="0.40"/>
+  </g>
+
+  <!-- Wordmark Lockup (Dark Background) -->
+  <g transform="translate(106, 0)">
+    <text x="0" y="54" font-family="'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', system-ui, sans-serif" font-size="38" font-weight="800" letter-spacing="-0.8" fill="#F8FAFC">PlanB</text>
+    <rect x="115" y="25" width="52" height="31" rx="8" fill="#FBBF24"/>
+    <text x="141" y="48" text-anchor="middle" font-family="'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', system-ui, sans-serif" font-size="19" font-weight="800" letter-spacing="0.6" fill="#0A2558">KR</text>
+    <text x="1" y="77" font-family="'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" letter-spacing="-0.1" fill="#94A3B8">국내 렌터카·자유여행 플랜B 리모컨</text>
+  </g>
+</svg>

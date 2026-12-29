@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'app_tokens.dart';
 
-/// Material 3 light & night-driving dark themes for PlanB KR.
+/// Material 3 light & ccNC night-driving dark themes for PlanB KR.
 abstract final class AppTheme {
   static ThemeData light() => _build(Brightness.light, AppColors.light);
 
@@ -23,18 +23,40 @@ abstract final class AppTheme {
       error: colors.marginCritical,
     );
 
+    final baseTextTheme = ThemeData(brightness: brightness).textTheme.apply(
+          bodyColor: colors.textPrimary,
+          displayColor: colors.textPrimary,
+        );
+
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: colors.background,
       extensions: <ThemeExtension<dynamic>>[colors],
+      textTheme: baseTextTheme.copyWith(
+        titleLarge: baseTextTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.4,
+        ),
+        titleMedium: baseTextTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.3,
+        ),
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: colors.surface,
         foregroundColor: colors.textPrimary,
         elevation: 0,
-        scrolledUnderElevation: 1,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         centerTitle: false,
+        titleTextStyle: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.4,
+          color: colors.textPrimary,
+        ),
       ),
       cardTheme: CardThemeData(
         color: colors.surface,
@@ -47,6 +69,8 @@ abstract final class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
+          elevation: 0,
+          shadowColor: Colors.transparent,
           minimumSize: const Size(0, AppTokens.kMinDriverTouchHeight),
           backgroundColor: colors.primary,
           foregroundColor: colors.onPrimary,
@@ -54,8 +78,9 @@ abstract final class AppTheme {
             borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           ),
           textStyle: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.2,
           ),
         ),
       ),
@@ -63,13 +88,18 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, AppTokens.kMinDriverTouchHeight),
           foregroundColor: colors.primary,
-          side: BorderSide(color: colors.primary, width: 1.5),
+          backgroundColor: colors.surface,
+          side: BorderSide(
+            color: isDark ? colors.border : colors.primary.withValues(alpha: 0.45),
+            width: 1.3,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           ),
           textStyle: const TextStyle(
             fontSize: 15,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
           ),
         ),
       ),
@@ -78,28 +108,29 @@ abstract final class AppTheme {
           minimumSize: const Size(0, AppTokens.kMinDriverTouchHeight - 6),
           foregroundColor: colors.primary,
           textStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.1,
           ),
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: isDark ? colors.surfaceMuted : colors.surface,
-        selectedColor: isDark ? colors.rainBg : colors.flexBg,
+        selectedColor: isDark ? colors.flexBg : colors.primary,
         side: BorderSide(color: colors.border),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         labelStyle: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w700,
           color: colors.textPrimary,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: colors.background,
+        fillColor: isDark ? colors.surfaceMuted : colors.background,
         hintStyle: TextStyle(color: colors.textMuted),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
@@ -114,9 +145,33 @@ abstract final class AppTheme {
           borderSide: BorderSide(color: colors.primary, width: 1.8),
         ),
       ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: colors.primary,
+        inactiveTrackColor: colors.surfaceMuted,
+        thumbColor: colors.primary,
+        overlayColor: colors.primary.withValues(alpha: 0.14),
+        valueIndicatorColor: colors.lockAccent,
+        valueIndicatorTextStyle: const TextStyle(
+          fontWeight: FontWeight.w700,
+          fontFeatures: AppTokens.tabularFigures,
+        ),
+      ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: colors.surface,
         modalBackgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFF0F172A),
+        contentTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        ),
       ),
       dividerTheme: DividerThemeData(
         color: colors.border,

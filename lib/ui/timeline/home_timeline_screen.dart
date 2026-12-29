@@ -13,13 +13,14 @@ import '../../domain/models/timeline_event.dart';
 import '../sheets/parking_alternatives_sheet.dart';
 import '../sheets/plan_b_trigger_sheet.dart';
 import '../widgets/nav_app_picker_sheet.dart';
+import '../widgets/planb_icons.dart';
 import '../widgets/responsive_center.dart';
 import '../widgets/sync_status_banner.dart';
 import '../widgets/timeline_event_card.dart';
 import '../widgets/travel_connector_row.dart';
 import '../widgets/weather_badge.dart';
 
-/// Main Home / Timeline screen (**오늘 타임라인**).
+/// Main Home / Timeline cockpit screen (**오늘 타임라인**).
 class HomeTimelineScreen extends ConsumerWidget {
   const HomeTimelineScreen({super.key});
 
@@ -83,87 +84,127 @@ class HomeTimelineScreen extends ConsumerWidget {
       ThemeMode.dark => '테마: 다크 (탭하여 시스템)',
     };
 
-    final compactIconStyle = isCompactBar
-        ? IconButton.styleFrom(
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            minimumSize: const Size(38, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-          )
-        : null;
-
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: AppTokens.spaceMd,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        titleSpacing: isCompactBar ? AppTokens.spaceSm + 2 : AppTokens.spaceMd,
+        title: Row(
           children: <Widget>[
-            Text(
-              trip?.title ?? '오늘 타임라인',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: isCompactBar ? 16 : 18,
-                fontWeight: FontWeight.w800,
-                color: colors.textPrimary,
+            PlanBBrandMark(size: isCompactBar ? 28 : 34),
+            const SizedBox(width: AppTokens.spaceSm + 1),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    trip?.title ?? '오늘 타임라인',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: isCompactBar ? 15 : 17,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                  if (trip != null)
+                    Text(
+                      '${trip.vehicleClass.label}  반경 ${trip.searchRadiusKm.toStringAsFixed(0)}km',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: colors.textMuted,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: AppTokens.tabularFigures,
+                      ),
+                    ),
+                ],
               ),
             ),
-            if (trip != null)
-              Text(
-                '${trip.vehicleClass.label} · 반경 ${trip.searchRadiusKm.toStringAsFixed(0)}km',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: colors.textSecondary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
           ],
         ),
         actions: <Widget>[
-          IconButton(
+          _AppBarSquircleButton(
+            icon: themeIcon,
+            color: colors.textSecondary,
+            bgColor: colors.surfaceMuted,
+            tooltip: themeTooltip,
+            compact: isCompactBar,
             onPressed: () =>
                 ref.read(tripControllerProvider.notifier).cycleThemeMode(),
-            tooltip: themeTooltip,
-            style: compactIconStyle,
-            icon: Icon(themeIcon, color: colors.textSecondary),
           ),
-          IconButton(
+          _AppBarSquircleButton(
+            icon: state.isOnline ? Icons.wifi_rounded : Icons.wifi_off_rounded,
+            color: state.isOnline ? colors.marginSafe : colors.offlineAccent,
+            bgColor: state.isOnline ? colors.marginSafeBg : colors.offlineBg,
+            tooltip: state.isOnline ? '오프라인 전환' : '온라인 전환',
+            compact: isCompactBar,
             onPressed: () =>
                 ref.read(tripControllerProvider.notifier).toggleOnline(),
-            tooltip: state.isOnline ? '오프라인 전환' : '온라인 전환',
-            style: compactIconStyle,
-            icon: Icon(
-              state.isOnline ? Icons.wifi_rounded : Icons.wifi_off_rounded,
-              color: state.isOnline ? colors.marginSafe : colors.offlineAccent,
-            ),
           ),
-          IconButton(
-            onPressed: () => _pushRoute(context, AppRoutes.importLock),
+          _AppBarSquircleButton(
+            icon: Icons.file_download_outlined,
+            color: colors.textPrimary,
+            bgColor: colors.surfaceMuted,
             tooltip: '가져오기',
-            style: compactIconStyle,
-            icon: Icon(Icons.file_download_outlined, color: colors.textPrimary),
+            compact: isCompactBar,
+            onPressed: () => _pushRoute(context, AppRoutes.importLock),
           ),
           if (isCompactBar)
-            IconButton(
-              onPressed: () => _pushRoute(context, AppRoutes.sharedView),
-              tooltip: '공유 링크',
-              style: compactIconStyle,
-              icon: Icon(Icons.share_rounded, color: colors.primary),
+            Padding(
+              padding: const EdgeInsets.only(right: AppTokens.spaceSm),
+              child: _AppBarSquircleButton(
+                icon: Icons.ios_share_rounded,
+                color: colors.primary,
+                bgColor: colors.flexBg,
+                tooltip: '공유 링크',
+                compact: true,
+                onPressed: () => _pushRoute(context, AppRoutes.sharedView),
+              ),
             )
           else
             Padding(
-              padding: const EdgeInsets.only(right: AppTokens.spaceSm),
-              child: TextButton.icon(
-                onPressed: () => _pushRoute(context, AppRoutes.sharedView),
-                style: TextButton.styleFrom(
-                  foregroundColor: colors.primary,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                ),
-                icon: const Icon(Icons.share_rounded, size: 18),
-                label: const Text(
-                  '공유 링크',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              padding: const EdgeInsets.only(
+                left: 4,
+                right: AppTokens.spaceMd,
+              ),
+              child: SizedBox(
+                height: 36,
+                child: Material(
+                  color: colors.flexBg,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm + 2),
+                    side: BorderSide(
+                      color: colors.primary.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: InkWell(
+                    onTap: () => _pushRoute(context, AppRoutes.sharedView),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm + 2),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(
+                            Icons.ios_share_rounded,
+                            size: 16,
+                            color: colors.primary,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            '공유 링크',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: colors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -171,7 +212,7 @@ class HomeTimelineScreen extends ConsumerWidget {
       ),
       body: Column(
         children: <Widget>[
-          // Day selector + WeatherBadge bar
+          // Day segmented control + custom-vector WeatherBadge bar
           Container(
             width: double.infinity,
             color: colors.surface,
@@ -186,24 +227,28 @@ class HomeTimelineScreen extends ConsumerWidget {
                 builder: (context, constraints) {
                   final stackHeader =
                       constraints.maxWidth < 390 || textScale > 1.15;
-                  final dayChips = SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: <Widget>[
-                        for (var i = 0; i < (trip?.totalDays ?? 1); i++)
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              right: AppTokens.spaceSm,
-                            ),
-                            child: ChoiceChip(
-                              label: Text('${i + 1}일차'),
+                  final dayCount = trip?.totalDays ?? 1;
+                  final daySegmented = Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: colors.surfaceMuted,
+                      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                    ),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          for (var i = 0; i < dayCount; i++)
+                            _DaySegmentTab(
+                              label: '${i + 1}일차',
                               selected: state.selectedDayIndex == i,
-                              onSelected: (_) => ref
+                              onTap: () => ref
                                   .read(tripControllerProvider.notifier)
                                   .selectDay(i),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   );
                   final weatherBadge = WeatherBadge(
@@ -218,8 +263,11 @@ class HomeTimelineScreen extends ConsumerWidget {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        dayChips,
-                        const SizedBox(height: AppTokens.spaceXs),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: daySegmented,
+                        ),
+                        const SizedBox(height: AppTokens.spaceSm),
                         Align(
                           alignment: Alignment.centerLeft,
                           child: weatherBadge,
@@ -230,7 +278,12 @@ class HomeTimelineScreen extends ConsumerWidget {
 
                   return Row(
                     children: <Widget>[
-                      Expanded(child: dayChips),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: daySegmented,
+                        ),
+                      ),
                       const SizedBox(width: AppTokens.spaceSm),
                       weatherBadge,
                     ],
@@ -251,7 +304,7 @@ class HomeTimelineScreen extends ConsumerWidget {
                 ref.read(tripControllerProvider.notifier).flushSyncQueue(),
           ),
 
-          // Pinned top action bar: one-tap variable chips + 말로 수정하기
+          // Pinned cockpit control deck: variable chips + Voice Command Bar
           Container(
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(
@@ -293,31 +346,16 @@ class HomeTimelineScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: AppTokens.spaceSm),
-                  SizedBox(
-                    height: AppTokens.kMinDriverTouchHeight,
-                    child: ElevatedButton.icon(
-                      onPressed: () => PlanBTriggerSheet.show(context),
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(
-                          double.infinity,
-                          AppTokens.kMinDriverTouchHeight,
-                        ),
-                      ),
-                      icon: const Icon(Icons.mic_rounded, size: 22),
-                      label: const Text(
-                        '말로 수정하기',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
+                  const SizedBox(height: AppTokens.spaceSm + 2),
+                  _VoiceCommandBar(
+                    onTap: () => PlanBTriggerSheet.show(context),
                   ),
                 ],
               ),
             ),
           ),
 
-          // Scrollable Timeline
+          // Scrollable Route Ledger Timeline
           Expanded(
             child: dayEvents.isEmpty
                 ? Center(
@@ -428,6 +466,85 @@ class HomeTimelineScreen extends ConsumerWidget {
   }
 }
 
+class _AppBarSquircleButton extends StatelessWidget {
+  const _AppBarSquircleButton({
+    required this.icon,
+    required this.color,
+    required this.bgColor,
+    required this.tooltip,
+    required this.compact,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color bgColor;
+  final String tooltip;
+  final bool compact;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final boxSize = compact ? 32.0 : 36.0;
+    return Padding(
+      padding: EdgeInsets.only(left: compact ? 3 : 5),
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: boxSize,
+              height: boxSize,
+              child: Icon(icon, size: compact ? 18 : 19, color: color),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DaySegmentTab extends StatelessWidget {
+  const _DaySegmentTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Material(
+      color: selected ? colors.surface : Colors.transparent,
+      borderRadius: BorderRadius.circular(AppTokens.radiusSm + 1),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm + 1),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              color: selected ? colors.primary : colors.textSecondary,
+              fontFeatures: AppTokens.tabularFigures,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _VariableChipButton extends StatelessWidget {
   const _VariableChipButton({
     required this.chip,
@@ -442,42 +559,106 @@ class _VariableChipButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final icon = switch (chip) {
-      TriggerVariableChip.rain => Icons.umbrella_rounded,
-      TriggerVariableChip.closedOrWait => Icons.hourglass_bottom_rounded,
-      TriggerVariableChip.parkingAlternative => Icons.local_parking_rounded,
-      TriggerVariableChip.lowEnergy => Icons.battery_alert_rounded,
-    };
-
-    final bgColor = isSelected ? colors.rainBg : colors.background;
+    final bgColor = isSelected ? colors.flexBg : colors.background;
     final fgColor = isSelected ? colors.primary : colors.textPrimary;
     final borderColor = isSelected ? colors.primary : colors.border;
 
     return SizedBox(
-      height: 48,
+      height: 44,
       child: Material(
         color: bgColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-          side: BorderSide(color: borderColor, width: isSelected ? 1.8 : 1.0),
+          side: BorderSide(color: borderColor, width: isSelected ? 1.6 : 1.0),
         ),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppTokens.spaceMd),
+            padding: const EdgeInsets.symmetric(horizontal: 11),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Icon(icon, size: 18, color: fgColor),
+                PlanBTriggerGlyph(
+                  chip: chip,
+                  size: 18,
+                  color: fgColor,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   chip.label,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: fgColor,
                   ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VoiceCommandBar extends StatelessWidget {
+  const _VoiceCommandBar({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return SizedBox(
+      height: AppTokens.kMinDriverTouchHeight,
+      child: Material(
+        color: colors.commandBarBg,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: <Widget>[
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: colors.commandMicBg,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.mic_rounded,
+                    size: 20,
+                    color: colors.commandMicFg,
+                  ),
+                ),
+                const SizedBox(width: AppTokens.spaceMd),
+                Expanded(
+                  child: Text(
+                    '말로 수정하기',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                      color: colors.commandBarFg,
+                    ),
+                  ),
+                ),
+                PlanBVoiceWaveGlyph(
+                  color: colors.commandMicBg.withValues(alpha: 0.9),
+                  width: 22,
+                  height: 18,
+                ),
+                const SizedBox(width: 6),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: colors.commandBarFg.withValues(alpha: 0.72),
                 ),
               ],
             ),

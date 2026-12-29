@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/reservation_draft.dart';
+import '../widgets/planb_icons.dart';
 import '../widgets/responsive_center.dart';
 
 /// Screen 5: Reservation import, Gmail scan, manual parsing, and Plan A profile setup.
@@ -91,7 +92,7 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
           '예약 가져오기 & 플랜 A 설정',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontWeight: FontWeight.w700),
+          style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.4),
         ),
       ),
       body: SafeArea(
@@ -126,14 +127,14 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
                     color: colors.marginCriticalBg,
                     borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                     border: Border.all(
-                      color: colors.lockBorder.withValues(alpha: 0.4),
+                      color: colors.marginCritical.withValues(alpha: 0.45),
                     ),
                   ),
                   child: Text(
                     state.errorMessage!,
                     style: TextStyle(
                       fontSize: 13,
-                      color: colors.lockText,
+                      color: colors.marginCritical,
                     ),
                   ),
                 ),
@@ -162,14 +163,27 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
           children: [
             Row(
               children: [
-                Icon(Icons.directions_car, color: colors.primary),
-                const SizedBox(width: AppTokens.spaceSm),
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: colors.flexBg,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  ),
+                  child: Icon(
+                    Icons.directions_car_rounded,
+                    size: 18,
+                    color: colors.primary,
+                  ),
+                ),
+                const SizedBox(width: AppTokens.spaceSm + 2),
                 Expanded(
                   child: Text(
                     '차량 크기 프로필',
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
                       color: colors.textPrimary,
                     ),
                   ),
@@ -177,24 +191,50 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
               ],
             ),
             const SizedBox(height: AppTokens.spaceMd),
-            Wrap(
-              spacing: AppTokens.spaceSm,
-              runSpacing: AppTokens.spaceSm,
-              children: VehicleSizeClass.values.map((size) {
-                final selected = size == vehicleClass;
-                return ChoiceChip(
-                  label: Text(size.label),
-                  selected: selected,
-                  onSelected: (_) => onVehicleChanged(size),
-                  selectedColor: colors.flexBg,
-                  side: BorderSide(
-                    color: selected ? colors.primary : colors.border,
-                    width: selected ? 1.5 : 1,
-                  ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+                final stackVertical =
+                    constraints.maxWidth < 340 || textScale > 1.15;
+
+                if (stackVertical) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final size in VehicleSizeClass.values) ...[
+                        _VehicleSelectRow(
+                          vehicleClass: size,
+                          selected: size == vehicleClass,
+                          onTap: () => onVehicleChanged(size),
+                        ),
+                        if (size != VehicleSizeClass.values.last)
+                          const SizedBox(height: AppTokens.spaceSm),
+                      ],
+                    ],
+                  );
+                }
+
+                return Row(
+                  children: [
+                    for (var i = 0; i < VehicleSizeClass.values.length; i++) ...[
+                      Expanded(
+                        child: _VehicleSelectCard(
+                          vehicleClass: VehicleSizeClass.values[i],
+                          selected: VehicleSizeClass.values[i] == vehicleClass,
+                          onTap: () =>
+                              onVehicleChanged(VehicleSizeClass.values[i]),
+                        ),
+                      ),
+                      if (i < VehicleSizeClass.values.length - 1)
+                        const SizedBox(width: AppTokens.spaceSm),
+                    ],
+                  ],
                 );
-              }).toList(),
+              },
             ),
             const SizedBox(height: AppTokens.spaceLg),
+            Divider(height: 1, color: colors.border),
+            const SizedBox(height: AppTokens.spaceMd),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -203,17 +243,28 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
                     '대안 탐색 반경',
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       color: colors.textPrimary,
                     ),
                   ),
                 ),
-                Text(
-                  '${searchRadiusKm.round()}km',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: colors.primary,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.flexBg,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                  ),
+                  child: Text(
+                    '${searchRadiusKm.round()}km',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: colors.primary,
+                      fontFeatures: AppTokens.tabularFigures,
+                    ),
                   ),
                 ),
               ],
@@ -256,14 +307,27 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.mail_outline, color: colors.primary),
-                    const SizedBox(width: AppTokens.spaceSm),
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: colors.lockSealBg,
+                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      ),
+                      child: Icon(
+                        Icons.mail_outline_rounded,
+                        size: 18,
+                        color: colors.lockSealFg,
+                      ),
+                    ),
+                    const SizedBox(width: AppTokens.spaceSm + 2),
                     Flexible(
                       child: Text(
                         'Gmail 예약 메일 연동',
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
                           color: colors.textPrimary,
                         ),
                       ),
@@ -273,30 +337,30 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
-                    vertical: 4,
+                    vertical: 3.5,
                   ),
                   decoration: BoxDecoration(
                     color: colors.marginSafeBg,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
                   ),
                   child: Text(
                     '읽기 전용 OAuth',
                     style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
                       color: colors.marginSafe,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: AppTokens.spaceXs),
+            const SizedBox(height: AppTokens.spaceSm),
             Text(
               '원문 메일 본문은 서버로 전송되지 않으며, 기기 내에서 숙소·렌터카 예약만 파싱합니다.',
               style: TextStyle(
                 fontSize: 13,
                 color: colors.textSecondary,
-                height: 1.35,
+                height: 1.4,
               ),
             ),
             const SizedBox(height: AppTokens.spaceMd),
@@ -319,8 +383,9 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
                 '파싱된 예약 초안 (${drafts.length}건)',
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                   color: colors.textPrimary,
+                  fontFeatures: AppTokens.tabularFigures,
                 ),
               ),
               const SizedBox(height: AppTokens.spaceSm),
@@ -342,7 +407,11 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
                 child: ElevatedButton.icon(
                   onPressed:
                       (!isLoading && selectableCount > 0) ? onConfirm : null,
-                  icon: const Icon(Icons.lock_outline),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: colors.lockBadge,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: const Icon(Icons.lock_rounded, size: 18),
                   label: const Text(
                     '선택 항목 LOCK 확정 반영',
                     maxLines: 1,
@@ -370,21 +439,34 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
           children: [
             Row(
               children: [
-                Icon(Icons.edit_note, color: colors.primary),
-                const SizedBox(width: AppTokens.spaceSm),
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: colors.surfaceMuted,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  ),
+                  child: Icon(
+                    Icons.edit_note_rounded,
+                    size: 20,
+                    color: colors.primary,
+                  ),
+                ),
+                const SizedBox(width: AppTokens.spaceSm + 2),
                 Expanded(
                   child: Text(
                     '수동 / 캘린더 텍스트 가져오기',
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
                       color: colors.textPrimary,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: AppTokens.spaceSm),
+            const SizedBox(height: AppTokens.spaceMd),
             TextField(
               controller: _pasteController,
               maxLines: 4,
@@ -403,7 +485,7 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
               height: AppTokens.kMinDriverTouchHeight,
               child: OutlinedButton.icon(
                 onPressed: isLoading ? null : _handleParseText,
-                icon: const Icon(Icons.auto_fix_high),
+                icon: const Icon(Icons.auto_fix_high_rounded),
                 label: const Text(
                   '텍스트 파싱',
                   maxLines: 1,
@@ -412,6 +494,122 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VehicleSelectCard extends StatelessWidget {
+  const _VehicleSelectCard({
+    required this.vehicleClass,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final VehicleSizeClass vehicleClass;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final fgColor = selected ? colors.primary : colors.textSecondary;
+    return Material(
+      color: selected ? colors.flexBg : colors.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        side: BorderSide(
+          color: selected ? colors.primary : colors.border,
+          width: selected ? 1.8 : 1.0,
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PlanBVehicleSilhouette(
+                vehicleClass: vehicleClass,
+                color: fgColor,
+                width: 58,
+                height: 28,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                vehicleClass.label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: selected ? colors.primary : colors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VehicleSelectRow extends StatelessWidget {
+  const _VehicleSelectRow({
+    required this.vehicleClass,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final VehicleSizeClass vehicleClass;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final fgColor = selected ? colors.primary : colors.textSecondary;
+    return Material(
+      color: selected ? colors.flexBg : colors.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        side: BorderSide(
+          color: selected ? colors.primary : colors.border,
+          width: selected ? 1.8 : 1.0,
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              PlanBVehicleSilhouette(
+                vehicleClass: vehicleClass,
+                color: fgColor,
+                width: 52,
+                height: 24,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  vehicleClass.label,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? colors.primary : colors.textPrimary,
+                  ),
+                ),
+              ),
+              if (selected)
+                Icon(Icons.check_circle_rounded, color: colors.primary, size: 20),
+            ],
+          ),
         ),
       ),
     );
@@ -436,87 +634,114 @@ class _DraftTile extends StatelessWidget {
 
     return Material(
       color: isLocked ? colors.lockBg : colors.surfaceMuted,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
         side: BorderSide(
           color: isLocked ? colors.lockBorder : colors.border,
-          width: isLocked ? 1.2 : 1.0,
+          width: 1.1,
         ),
       ),
-      child: CheckboxListTile(
-        value: draft.selectedForLock && !draft.isDuplicate,
-        onChanged: draft.isDuplicate ? null : (_) => onToggle(),
-        controlAffinity: ListTileControlAffinity.trailing,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.spaceMd,
-          vertical: AppTokens.spaceXs,
-        ),
-        title: Row(
-          children: [
-            Icon(Icons.lock, size: 16, color: colors.lockBadge),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                draft.title,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: colors.textPrimary,
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: CheckboxListTile(
+                value: isLocked,
+                onChanged: draft.isDuplicate ? null : (_) => onToggle(),
+                controlAffinity: ListTileControlAffinity.trailing,
+                activeColor: colors.lockBadge,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.spaceMd,
+                  vertical: AppTokens.spaceXs,
                 ),
+                title: Row(
+                  children: [
+                    PlanBCategoryMedallion(
+                      category: draft.category,
+                      isLocked: isLocked,
+                      size: 32,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        draft.title,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.25,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '$timeLabel  ${draft.source.label}',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: colors.textSecondary,
+                          fontFeatures: AppTokens.tabularFigures,
+                        ),
+                      ),
+                      if (draft.address.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          draft.address,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.textMuted,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          if (draft.isDuplicate)
+                            _DraftBadge(
+                              label: '중복 감지됨',
+                              bgColor: colors.marginTightBg,
+                              fgColor: colors.marginTight,
+                            ),
+                          if (draft.usedLlmFallbackParser)
+                            _DraftBadge(
+                              label: '폴백 사용',
+                              bgColor: colors.offlineBg,
+                              fgColor: colors.offlineAccent,
+                            ),
+                          if (!draft.isDuplicate)
+                            _DraftBadge(
+                              label: 'LOCK',
+                              bgColor: colors.lockBadge,
+                              fgColor: Colors.white,
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 4,
+              child: ColoredBox(
+                color: isLocked ? colors.lockAccent : colors.border,
               ),
             ),
           ],
         ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 4),
-            Text(
-              '$timeLabel · ${draft.source.label}',
-              style: TextStyle(
-                fontSize: 13,
-                color: colors.textSecondary,
-              ),
-            ),
-            if (draft.address.isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Text(
-                draft.address,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: colors.textMuted,
-                ),
-              ),
-            ],
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                if (draft.isDuplicate)
-                  _DraftBadge(
-                    label: '중복 감지됨',
-                    bgColor: colors.marginTightBg,
-                    fgColor: colors.marginTight,
-                  ),
-                if (draft.usedLlmFallbackParser)
-                  _DraftBadge(
-                    label: '폴백 사용',
-                    bgColor: colors.offlineBg,
-                    fgColor: colors.offlineAccent,
-                  ),
-                if (!draft.isDuplicate)
-                  _DraftBadge(
-                    label: 'LOCK',
-                    bgColor: colors.lockBadge,
-                    fgColor: Colors.white,
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
+      );
   }
 }
 
@@ -534,17 +759,18 @@ class _DraftBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
       ),
       child: Text(
         label,
         style: TextStyle(
           fontSize: 11,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
           color: fgColor,
+          letterSpacing: 0.3,
         ),
       ),
     );

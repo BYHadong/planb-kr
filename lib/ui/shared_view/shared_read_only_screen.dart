@@ -9,12 +9,12 @@ import '../../core/theme/app_tokens.dart';
 import '../../domain/models/timeline_event.dart';
 import '../../domain/models/trip_plan.dart';
 import '../widgets/nav_app_picker_sheet.dart';
+import '../widgets/planb_icons.dart';
 import '../widgets/responsive_center.dart';
 
-/// Screen 6: Read-only snapshot view obeying the 1-editor principle.
-///
-/// Strictly hides all edit controls, variable trigger chips, natural-language
-/// prompt buttons, Undo, and Gmail import actions.
+/// Screen 6: Editorial Travel Itinerary Pass — read-only snapshot view obeying
+/// the 1-editor principle. Strictly hides all edit controls, variable trigger
+/// chips, natural-language prompt buttons, Undo, and Gmail import actions.
 class SharedReadOnlyScreen extends ConsumerWidget {
   const SharedReadOnlyScreen({
     super.key,
@@ -85,24 +85,24 @@ class SharedReadOnlyScreen extends ConsumerWidget {
           children: [
             const Text(
               '공유 일정',
-              style: TextStyle(fontWeight: FontWeight.w700),
+              style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.4),
             ),
             const SizedBox(width: AppTokens.spaceSm),
             Flexible(
               child: Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
                 decoration: BoxDecoration(
                   color: colors.rainBg,
-                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  borderRadius: BorderRadius.circular(AppTokens.radiusXs),
                 ),
                 child: Text(
                   '읽기 전용 스냅샷',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
                     color: colors.rainAccent,
                   ),
                 ),
@@ -129,7 +129,7 @@ class SharedReadOnlyScreen extends ConsumerWidget {
                 child: ListView(
                   padding: const EdgeInsets.all(AppTokens.spaceLg),
                   children: [
-                    _buildSummaryCard(
+                    _buildItineraryPassHeader(
                       context,
                       trip: trip,
                       weatherText: state.weather?.badgeText,
@@ -149,13 +149,27 @@ class SharedReadOnlyScreen extends ConsumerWidget {
                               bottom: AppTokens.spaceSm,
                               top: AppTokens.spaceXs,
                             ),
-                            child: Text(
-                              'Day ${dayIndex + 1}',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: colors.primary,
-                              ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: colors.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Day ${dayIndex + 1}',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    color: colors.primary,
+                                    fontFeatures: AppTokens.tabularFigures,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           ...events.map(
@@ -182,68 +196,112 @@ class SharedReadOnlyScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildSummaryCard(
+  Widget _buildItineraryPassHeader(
     BuildContext context, {
     required TripPlan trip,
     required String? weatherText,
     required String? shareToken,
   }) {
     final colors = AppColors.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppTokens.spaceLg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              trip.title,
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-                color: colors.textPrimary,
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Deep cobalt pass header strip
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppTokens.spaceLg),
+            decoration: BoxDecoration(
+              color: colors.commandBarBg,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppTokens.radiusLg - 1),
               ),
             ),
-            const SizedBox(height: AppTokens.spaceSm),
-            Wrap(
-              spacing: AppTokens.spaceSm,
-              runSpacing: AppTokens.spaceXs,
+            child: Row(
               children: [
-                if (weatherText != null)
-                  _InfoChip(
-                    label: weatherText,
-                    bgColor: colors.rainBg,
-                    fgColor: colors.rainAccent,
+                const PlanBBrandMark(size: 38),
+                const SizedBox(width: AppTokens.spaceMd),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'PlanB KR 일정 패스',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: colors.commandMicBg,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        trip.title,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
+                          color: colors.commandBarFg,
+                        ),
+                      ),
+                    ],
                   ),
-                _InfoChip(
-                  label: '${trip.totalDays}일 일정',
-                  bgColor: colors.surfaceMuted,
-                  fgColor: colors.textSecondary,
-                ),
-                _InfoChip(
-                  label: trip.vehicleClass.label,
-                  bgColor: colors.surfaceMuted,
-                  fgColor: colors.textSecondary,
                 ),
               ],
             ),
-            if (shareToken != null && shareToken.isNotEmpty) ...[
-              const SizedBox(height: AppTokens.spaceMd),
-              SizedBox(
-                width: double.infinity,
-                height: AppTokens.kMinDriverTouchHeight,
-                child: OutlinedButton.icon(
-                  onPressed: () => _copyShareLink(context, shareToken),
-                  icon: const Icon(Icons.copy),
-                  label: const Text(
-                    '공유 링크 복사',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppTokens.spaceLg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: AppTokens.spaceSm,
+                  runSpacing: AppTokens.spaceXs,
+                  children: [
+                    if (weatherText != null)
+                      _InfoChip(
+                        label: weatherText,
+                        bgColor: colors.rainBg,
+                        fgColor: colors.rainAccent,
+                      ),
+                    _InfoChip(
+                      label: '${trip.totalDays}일 일정',
+                      bgColor: colors.surfaceMuted,
+                      fgColor: colors.textSecondary,
+                    ),
+                    _InfoChip(
+                      label: trip.vehicleClass.label,
+                      bgColor: colors.surfaceMuted,
+                      fgColor: colors.textSecondary,
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ],
-        ),
+                if (shareToken != null && shareToken.isNotEmpty) ...[
+                  const SizedBox(height: AppTokens.spaceMd),
+                  SizedBox(
+                    width: double.infinity,
+                    height: AppTokens.kMinDriverTouchHeight,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _copyShareLink(context, shareToken),
+                      icon: const Icon(Icons.copy_rounded, size: 18),
+                      label: const Text(
+                        '공유 링크 복사',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -263,92 +321,138 @@ class _ReadOnlyEventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return Card(
-      color: event.isLocked ? colors.lockBg : colors.surface,
-      shape: RoundedRectangleBorder(
+    final isLocked = event.isLocked;
+    return Container(
+      decoration: BoxDecoration(
+        color: isLocked ? colors.lockBg : colors.surface,
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        side: BorderSide(
-          color: event.isLocked ? colors.lockBorder : colors.border,
-          width: event.isLocked ? 1.2 : 1.0,
+        border: Border.all(
+          color: isLocked ? colors.lockBorder : colors.border,
+          width: 1.1,
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppTokens.spaceLg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd - 1),
+        child: Stack(
           children: [
-            Wrap(
-              spacing: AppTokens.spaceSm,
-              runSpacing: AppTokens.spaceXs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppTokens.spaceMd + 6,
+                AppTokens.spaceMd + 2,
+                AppTokens.spaceMd + 2,
+                AppTokens.spaceMd + 2,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: AppTokens.spaceSm,
+                    runSpacing: AppTokens.spaceXs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isLocked ? colors.lockBadge : colors.flexBadge,
+                          borderRadius:
+                              BorderRadius.circular(AppTokens.radiusXs),
+                        ),
+                        child: Text(
+                          isLocked ? 'LOCK' : 'FLEX',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        timeRange,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: colors.textSecondary,
+                          fontFeatures: AppTokens.tabularFigures,
+                        ),
+                      ),
+                      Text(
+                        event.isIndoor ? '실내' : '야외',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: colors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
-                  decoration: BoxDecoration(
-                    color: event.isLocked ? colors.lockBadge : colors.flexBadge,
-                    borderRadius: BorderRadius.circular(6),
+                  const SizedBox(height: AppTokens.spaceSm + 2),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      PlanBCategoryMedallion(
+                        category: event.category,
+                        isLocked: isLocked,
+                        size: 36,
+                      ),
+                      const SizedBox(width: AppTokens.spaceMd),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              event.title,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                                color: colors.textPrimary,
+                              ),
+                            ),
+                            if (event.address.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                event.address,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  child: Text(
-                    event.isLocked ? 'LOCK' : 'FLEX',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                  const SizedBox(height: AppTokens.spaceMd),
+                  SizedBox(
+                    width: double.infinity,
+                    height: AppTokens.kMinDriverTouchHeight,
+                    child: OutlinedButton.icon(
+                      onPressed: onOpenMap,
+                      icon: const Icon(Icons.map_outlined, size: 18),
+                      label: const Text(
+                        '길찾기 / 지도 열기',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
-                ),
-                Text(
-                  timeRange,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: colors.textSecondary,
-                  ),
-                ),
-                Text(
-                  event.isIndoor ? '실내' : '야외',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: colors.textMuted,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppTokens.spaceSm),
-            Text(
-              event.title,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: colors.textPrimary,
+                ],
               ),
             ),
-            if (event.address.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                event.address,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: colors.textSecondary,
-                ),
-              ),
-            ],
-            const SizedBox(height: AppTokens.spaceMd),
-            SizedBox(
-              width: double.infinity,
-              height: AppTokens.kMinDriverTouchHeight,
-              child: OutlinedButton.icon(
-                onPressed: onOpenMap,
-                icon: const Icon(Icons.map_outlined),
-                label: const Text(
-                  '길찾기 / 지도 열기',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 4,
+              child: ColoredBox(
+                color: isLocked ? colors.lockAccent : colors.flexBorder,
               ),
             ),
           ],
@@ -375,7 +479,7 @@ class _InfoChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
       ),
       child: Text(
         label,
@@ -383,6 +487,7 @@ class _InfoChip extends StatelessWidget {
           fontSize: 12,
           fontWeight: FontWeight.w700,
           color: fgColor,
+          fontFeatures: AppTokens.tabularFigures,
         ),
       ),
     );

@@ -5,7 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 
 /// Displays online/offline state, pending offline sync count, stale snapshot
-/// indicator, and an Undo button when a previous timeline snapshot exists.
+/// indicator, and an Undo action when a previous timeline snapshot exists.
 class SyncStatusBanner extends StatelessWidget {
   const SyncStatusBanner({
     super.key,
@@ -47,7 +47,9 @@ class SyncStatusBanner extends StatelessWidget {
         color: bgColor,
         border: Border(
           bottom: BorderSide(
-            color: isOfflineState ? colors.offlineAccent : colors.border,
+            color: isOfflineState
+                ? colors.offlineAccent.withValues(alpha: 0.45)
+                : colors.border,
           ),
         ),
       ),
@@ -68,19 +70,20 @@ class SyncStatusBanner extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Icon(
-                        isOnline
-                            ? Icons.cloud_done_rounded
-                            : Icons.cloud_off_rounded,
-                        size: 18,
-                        color: accentColor,
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: accentColor,
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                      const SizedBox(width: AppTokens.spaceXs + 2),
+                      const SizedBox(width: 6),
                       Text(
                         isOnline ? '온라인' : '오프라인',
                         style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
                           color: accentColor,
                         ),
                       ),
@@ -89,9 +92,11 @@ class SyncStatusBanner extends StatelessWidget {
                   if (pendingSyncCount > 0)
                     _StatusPill(
                       label: '대기 중 $pendingSyncCount건',
-                      bgColor: isOfflineState ? colors.chipOverlay : colors.rainBg,
-                      fgColor:
-                          isOfflineState ? colors.offlineAccent : colors.rainAccent,
+                      bgColor:
+                          isOfflineState ? colors.chipOverlay : colors.rainBg,
+                      fgColor: isOfflineState
+                          ? colors.offlineAccent
+                          : colors.rainAccent,
                       onTap: isOnline ? onFlushSync : null,
                     ),
                   if (showStale)
@@ -104,21 +109,40 @@ class SyncStatusBanner extends StatelessWidget {
               ),
               if (canUndo)
                 SizedBox(
-                  height: 40,
-                  child: TextButton.icon(
-                    onPressed: onUndo,
-                    style: TextButton.styleFrom(
-                      foregroundColor: colors.primary,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppTokens.spaceMd,
+                  height: 36,
+                  child: Material(
+                    color: colors.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      side: BorderSide(
+                        color: colors.primary.withValues(alpha: 0.35),
                       ),
-                      minimumSize: const Size(0, 40),
                     ),
-                    icon: const Icon(Icons.undo_rounded, size: 18),
-                    label: const Text(
-                      'Undo',
-                      style:
-                          TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    child: InkWell(
+                      onTap: onUndo,
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(
+                              Icons.undo_rounded,
+                              size: 16,
+                              color: colors.primary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Undo',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: colors.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -149,15 +173,16 @@ class _StatusPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        border: Border.all(color: fgColor.withValues(alpha: 0.4)),
+        borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+        border: Border.all(color: fgColor.withValues(alpha: 0.35)),
       ),
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: 11.5,
           fontWeight: FontWeight.w700,
           color: fgColor,
+          fontFeatures: AppTokens.tabularFigures,
         ),
       ),
     );
@@ -165,7 +190,7 @@ class _StatusPill extends StatelessWidget {
     if (onTap == null) return pill;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+      borderRadius: BorderRadius.circular(AppTokens.radiusXs),
       child: pill,
     );
   }
