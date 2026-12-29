@@ -6,11 +6,13 @@ import 'package:go_router/go_router.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/state/trip_controller.dart';
 import '../../core/state/trip_state.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/patch_models.dart';
 import '../../domain/models/place_candidate.dart';
 import '../../domain/models/timeline_event.dart';
+import '../widgets/responsive_center.dart';
 
 /// Screen 3: Patch preview, constraint warnings, and atomic apply view.
 class PatchReviewScreen extends ConsumerStatefulWidget {
@@ -58,6 +60,18 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
     _navigateHome();
   }
 
+  TimelineEvent? _pickNextNavEvent(PatchValidationResult validation) {
+    final preview = validation.previewEvents;
+    if (preview.isEmpty) return null;
+    for (final diff in validation.diffItems) {
+      if (diff.opType == PatchOpType.dropEvent) continue;
+      for (final ev in preview) {
+        if (ev.id == diff.targetEventId) return ev;
+      }
+    }
+    return preview.first;
+  }
+
   Future<void> _applyAndNavigate() async {
     final state = ref.read(tripControllerProvider);
     final validation = state.pendingValidation;
@@ -75,9 +89,13 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
       return;
     }
 
+    final nextNavEvent = _pickNextNavEvent(validation);
     final ok = await ref
         .read(tripControllerProvider.notifier)
-        .applyPendingPatch(allowDeadlineOverrun: _deadlineExtensionConfirmed);
+        .applyPendingPatch(
+          allowDeadlineOverrun: _deadlineExtensionConfirmed,
+          nextNavEvent: nextNavEvent,
+        );
 
     if (!mounted) return;
     if (ok) {
@@ -125,6 +143,7 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
     BuildContext context, {
     required TripState state,
   }) {
+    final colors = AppColors.of(context);
     final errors = state.pendingValidation?.errors ?? const <String>[];
     final currentRadius = state.activeTrip?.searchRadiusKm ?? 10.0;
 
@@ -142,24 +161,24 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
                   Container(
                     width: 60,
                     height: 60,
-                    decoration: const BoxDecoration(
-                      color: AppTokens.marginTightBg,
+                    decoration: BoxDecoration(
+                      color: colors.marginTightBg,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.shield_outlined,
-                      color: AppTokens.marginTight,
+                      color: colors.marginTight,
                       size: 32,
                     ),
                   ),
                   const SizedBox(height: AppTokens.spaceLg),
-                  const Text(
+                  Text(
                     _rollbackMessage,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
-                      color: AppTokens.textPrimary,
+                      color: colors.textPrimary,
                       height: 1.4,
                     ),
                   ),
@@ -168,9 +187,9 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
                     state.errorMessage ??
                         '현재 탐색 반경(${currentRadius.toStringAsFixed(0)}km) 내 조건을 만족하는 안전한 대안이 없습니다.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      color: AppTokens.textSecondary,
+                      color: colors.textSecondary,
                       height: 1.4,
                     ),
                   ),
@@ -180,10 +199,10 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(AppTokens.spaceMd),
                       decoration: BoxDecoration(
-                        color: AppTokens.marginCriticalBg,
+                        color: colors.marginCriticalBg,
                         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                         border: Border.all(
-                          color: AppTokens.marginCritical.withValues(alpha: 0.4),
+                          color: colors.marginCritical.withValues(alpha: 0.4),
                         ),
                       ),
                       child: Column(
@@ -194,9 +213,9 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
                                 padding: const EdgeInsets.only(bottom: 4),
                                 child: Text(
                                   '• $e',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
-                                    color: AppTokens.lockText,
+                                    color: colors.lockText,
                                   ),
                                 ),
                               ),
@@ -212,7 +231,11 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
                     child: ElevatedButton.icon(
                       onPressed: state.isLoading ? null : _expandRadiusAndRetry,
                       icon: const Icon(Icons.radar),
-                      label: const Text('반경 넓혀 다시 시도 (+5km)'),
+                      label: const Text(
+                        '반경 넓혀 다시 시도 (+5km)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                   const SizedBox(height: AppTokens.spaceMd),
@@ -221,7 +244,11 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
                     height: AppTokens.kMinDriverTouchHeight,
                     child: OutlinedButton(
                       onPressed: _keepOriginalAndExit,
-                      child: const Text('원래 일정 유지'),
+                      child: const Text(
+                        '원래 일정 유지',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                 ],
@@ -239,75 +266,82 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
     required TimelinePatchDocument patch,
     required PatchValidationResult validation,
   }) {
+    final colors = AppColors.of(context);
     final showWarningBanner =
         validation.hasDeadlineOverrun || validation.warnings.isNotEmpty;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppTokens.spaceLg,
-        AppTokens.spaceLg,
-        AppTokens.spaceLg,
-        AppTokens.spaceXl,
-      ),
-      children: [
-        if (showWarningBanner) ...[
-          _buildWarningBanner(validation),
-          const SizedBox(height: AppTokens.spaceLg),
-        ],
-        _buildSummaryCard(patch, state.inferencePhase),
-        const SizedBox(height: AppTokens.spaceLg),
-        Text(
-          '변경 내역 (${validation.diffItems.length}건)',
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppTokens.textPrimary,
-          ),
+    return ResponsiveCenter(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppTokens.spaceLg,
+          AppTokens.spaceLg,
+          AppTokens.spaceLg,
+          AppTokens.spaceXl,
         ),
-        const SizedBox(height: AppTokens.spaceMd),
-        ...List.generate(validation.diffItems.length, (index) {
-          final diff = validation.diffItems[index];
-          final op = index < patch.operations.length
-              ? patch.operations[index]
-              : null;
-          final candidate = _findCandidate(
-            state.filteredCandidates,
-            op?.candidateId,
-          );
-          final targetEvent = _findEvent(state.dayEvents, diff.targetEventId);
-          return Padding(
-            padding: const EdgeInsets.only(bottom: AppTokens.spaceMd),
-            child: _PatchDiffCard(
-              diff: diff,
-              candidate: candidate,
-              targetEvent: targetEvent,
-              deltaMinutes: op?.deltaMinutes,
+        children: [
+          if (showWarningBanner) ...[
+            _buildWarningBanner(context, validation),
+            const SizedBox(height: AppTokens.spaceLg),
+          ],
+          _buildSummaryCard(context, patch, state.inferencePhase),
+          const SizedBox(height: AppTokens.spaceLg),
+          Text(
+            '변경 내역 (${validation.diffItems.length}건)',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: colors.textPrimary,
             ),
-          );
-        }),
-      ],
+          ),
+          const SizedBox(height: AppTokens.spaceMd),
+          ...List.generate(validation.diffItems.length, (index) {
+            final diff = validation.diffItems[index];
+            final op = index < patch.operations.length
+                ? patch.operations[index]
+                : null;
+            final candidate = _findCandidate(
+              state.filteredCandidates,
+              op?.candidateId,
+            );
+            final targetEvent = _findEvent(state.dayEvents, diff.targetEventId);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: AppTokens.spaceMd),
+              child: _PatchDiffCard(
+                diff: diff,
+                candidate: candidate,
+                targetEvent: targetEvent,
+                deltaMinutes: op?.deltaMinutes,
+              ),
+            );
+          }),
+        ],
+      ),
     );
   }
 
-  Widget _buildWarningBanner(PatchValidationResult validation) {
+  Widget _buildWarningBanner(
+    BuildContext context,
+    PatchValidationResult validation,
+  ) {
+    final colors = AppColors.of(context);
     final lockTitle = validation.conflictingLockEvent?.title ?? '고정 일정(LOCK)';
     final recommendedDrop = validation.recommendedDropEvent;
 
     return Container(
       padding: const EdgeInsets.all(AppTokens.spaceLg),
       decoration: BoxDecoration(
-        color: AppTokens.marginCriticalBg,
+        color: colors.marginCriticalBg,
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        border: Border.all(color: AppTokens.lockBorder, width: 1.5),
+        border: Border.all(color: colors.lockBorder, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.warning_amber_rounded,
-                color: AppTokens.lockBorder,
+                color: colors.lockBorder,
                 size: 24,
               ),
               const SizedBox(width: AppTokens.spaceSm),
@@ -316,10 +350,10 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
                   validation.hasDeadlineOverrun
                       ? 'LOCK 반납 마감 초과 경고 (+${validation.overrunMinutes}분)'
                       : '일정 제약 주의 안내',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: AppTokens.lockText,
+                    color: colors.lockText,
                   ),
                 ),
               ),
@@ -330,9 +364,9 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
             validation.hasDeadlineOverrun
                 ? '$lockTitle 마감 시각과 충돌합니다. 고정 일정(is_locked)은 자동으로 덮어쓰지 않습니다.'
                 : '고정 일정 보호를 위해 아래 안내를 확인해 주세요.',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
-              color: AppTokens.lockText,
+              color: colors.lockText,
               height: 1.4,
             ),
           ),
@@ -340,9 +374,9 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
             const SizedBox(height: 6),
             Text(
               '• $warning',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AppTokens.lockText,
+                color: colors.lockText,
                 height: 1.35,
               ),
             ),
@@ -351,82 +385,106 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
             const SizedBox(height: AppTokens.spaceSm),
             Text(
               '권장 조치: "${recommendedDrop.title}" 일정을 스킵하여 마감 여유 확보',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: AppTokens.lockText,
+                color: colors.lockText,
               ),
             ),
           ],
           const SizedBox(height: AppTokens.spaceMd),
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: AppTokens.kMinDriverTouchHeight,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTokens.lockBorder,
-                      side: const BorderSide(
-                        color: AppTokens.lockBorder,
-                        width: 1.5,
-                      ),
-                      backgroundColor: _skipSelected
-                          ? AppTokens.surface
-                          : Colors.transparent,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+              final stackVertically =
+                  constraints.maxWidth < 340 || textScale > 1.15;
+
+              final skipBtn = SizedBox(
+                height: AppTokens.kMinDriverTouchHeight,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: colors.lockBorder,
+                    side: BorderSide(
+                      color: colors.lockBorder,
+                      width: 1.5,
                     ),
-                    onPressed: () {
-                      final dropped = ref
-                          .read(tripControllerProvider.notifier)
-                          .applyRecommendedDropToPendingPatch();
-                      setState(() {
-                        _skipSelected = true;
-                        _deadlineExtensionConfirmed = false;
-                      });
-                      final updatedValidation =
-                          ref.read(tripControllerProvider).pendingValidation;
-                      final resolved = updatedValidation != null &&
-                          !updatedValidation.hasDeadlineOverrun;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            dropped && recommendedDrop != null
-                                ? (resolved
-                                    ? '"${recommendedDrop.title}" 스킵이 반영되어 마감 여유가 확보되었습니다.'
-                                    : '"${recommendedDrop.title}" 스킵이 반영되었습니다. 기존 LOCK 일정은 유지됩니다.')
-                                : '스킵 선택: 기존 LOCK 일정은 변경하지 않습니다.',
-                          ),
+                    backgroundColor:
+                        _skipSelected ? colors.surface : Colors.transparent,
+                  ),
+                  onPressed: () {
+                    final dropped = ref
+                        .read(tripControllerProvider.notifier)
+                        .applyRecommendedDropToPendingPatch();
+                    setState(() {
+                      _skipSelected = true;
+                      _deadlineExtensionConfirmed = false;
+                    });
+                    final updatedValidation =
+                        ref.read(tripControllerProvider).pendingValidation;
+                    final resolved = updatedValidation != null &&
+                        !updatedValidation.hasDeadlineOverrun;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          dropped && recommendedDrop != null
+                              ? (resolved
+                                  ? '"${recommendedDrop.title}" 스킵이 반영되어 마감 여유가 확보되었습니다.'
+                                  : '"${recommendedDrop.title}" 스킵이 반영되었습니다. 기존 LOCK 일정은 유지됩니다.')
+                              : '스킵 선택: 기존 LOCK 일정은 변경하지 않습니다.',
                         ),
-                      );
-                    },
-                    child: const Text('스킵'),
+                      ),
+                    );
+                  },
+                  child: const Text(
+                    '스킵',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-              ),
-              const SizedBox(width: AppTokens.spaceSm),
-              Expanded(
-                child: SizedBox(
-                  height: AppTokens.kMinDriverTouchHeight,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _deadlineExtensionConfirmed
-                          ? AppTokens.marginSafe
-                          : AppTokens.lockBorder,
-                      foregroundColor: AppTokens.onPrimary,
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        _deadlineExtensionConfirmed = true;
-                        _skipSelected = false;
-                      });
-                    },
-                    child: Text(
-                      _deadlineExtensionConfirmed ? '마감 연장 확인됨' : '마감 연장 확인',
-                    ),
+              );
+
+              final extendBtn = SizedBox(
+                height: AppTokens.kMinDriverTouchHeight,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _deadlineExtensionConfirmed
+                        ? colors.marginSafe
+                        : colors.lockBadge,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _deadlineExtensionConfirmed = true;
+                      _skipSelected = false;
+                    });
+                  },
+                  child: Text(
+                    _deadlineExtensionConfirmed ? '마감 연장 확인됨' : '마감 연장 확인',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-              ),
-            ],
+              );
+
+              if (stackVertically) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    skipBtn,
+                    const SizedBox(height: AppTokens.spaceSm),
+                    extendBtn,
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(child: skipBtn),
+                  const SizedBox(width: AppTokens.spaceSm),
+                  Expanded(child: extendBtn),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -434,9 +492,11 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
   }
 
   Widget _buildSummaryCard(
+    BuildContext context,
     TimelinePatchDocument patch,
     InferencePhase phase,
   ) {
+    final colors = AppColors.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppTokens.spaceLg),
@@ -452,14 +512,14 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
                     phase == InferencePhase.usingFallback)
                   _StatusBadge(
                     label: '폴백 사용',
-                    bgColor: AppTokens.offlineBg,
-                    textColor: AppTokens.offlineAccent,
+                    bgColor: colors.offlineBg,
+                    textColor: colors.offlineAccent,
                   ),
                 ...patch.triggerChips.map(
                   (chip) => _StatusBadge(
                     label: chip.label,
-                    bgColor: AppTokens.rainBg,
-                    textColor: AppTokens.rainAccent,
+                    bgColor: colors.rainBg,
+                    textColor: colors.rainAccent,
                   ),
                 ),
               ],
@@ -469,10 +529,10 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
               patch.summary.isNotEmpty
                   ? patch.summary
                   : '선택한 조건에 맞춘 Plan B 변경안입니다.',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: AppTokens.textPrimary,
+                color: colors.textPrimary,
                 height: 1.4,
               ),
             ),
@@ -487,6 +547,7 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
     required TripState state,
     required PatchValidationResult validation,
   }) {
+    final colors = AppColors.of(context);
     return Container(
       padding: EdgeInsets.fromLTRB(
         AppTokens.spaceLg,
@@ -494,31 +555,63 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
         AppTokens.spaceLg,
         AppTokens.spaceLg + MediaQuery.paddingOf(context).bottom,
       ),
-      decoration: const BoxDecoration(
-        color: AppTokens.surface,
-        border: Border(top: BorderSide(color: AppTokens.border)),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.border)),
       ),
-      child: Row(
-        children: [
-          SizedBox(
-            height: AppTokens.kMinDriverTouchHeight,
-            child: OutlinedButton(
-              onPressed: state.isLoading ? null : _keepOriginalAndExit,
-              child: const Text('수정 요청'),
-            ),
-          ),
-          const SizedBox(width: AppTokens.spaceMd),
-          Expanded(
-            child: SizedBox(
+      child: ResponsiveCenter(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+            final stackVertically =
+                constraints.maxWidth < 390 || textScale > 1.15;
+
+            final editBtn = SizedBox(
+              height: AppTokens.kMinDriverTouchHeight,
+              child: OutlinedButton(
+                onPressed: state.isLoading ? null : _keepOriginalAndExit,
+                child: const Text(
+                  '수정 요청',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            );
+
+            final applyBtn = SizedBox(
               height: AppTokens.kMinDriverTouchHeight,
               child: ElevatedButton.icon(
                 onPressed: state.isLoading ? null : _applyAndNavigate,
                 icon: const Icon(Icons.navigation_outlined),
-                label: const Text('적용 & 다음 일정 길찾기'),
+                label: const Text(
+                  '적용 & 다음 일정 길찾기',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-          ),
-        ],
+            );
+
+            if (stackVertically) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  applyBtn,
+                  const SizedBox(height: AppTokens.spaceSm),
+                  editBtn,
+                ],
+              );
+            }
+
+            return Row(
+              children: [
+                editBtn,
+                const SizedBox(width: AppTokens.spaceMd),
+                Expanded(child: applyBtn),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -557,29 +650,30 @@ class _PatchDiffCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final (badgeText, badgeBg, badgeFg, icon) = switch (diff.opType) {
       PatchOpType.replaceEvent => (
           'REPLACE',
-          AppTokens.flexBg,
-          AppTokens.flexBadge,
+          colors.flexBg,
+          colors.flexBadge,
           Icons.swap_horiz,
         ),
       PatchOpType.shiftEvent => (
           'SHIFT',
-          AppTokens.marginTightBg,
-          AppTokens.marginTight,
+          colors.marginTightBg,
+          colors.marginTight,
           Icons.schedule,
         ),
       PatchOpType.dropEvent => (
           'DROP',
-          AppTokens.marginCriticalBg,
-          AppTokens.lockBorder,
+          colors.marginCriticalBg,
+          colors.lockBorder,
           Icons.remove_circle_outline,
         ),
       PatchOpType.attachParking => (
           'ATTACH_PARKING',
-          AppTokens.marginSafeBg,
-          AppTokens.marginSafe,
+          colors.marginSafeBg,
+          colors.marginSafe,
           Icons.local_parking,
         ),
     };
@@ -596,7 +690,9 @@ class _PatchDiffCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              spacing: AppTokens.spaceSm,
+              runSpacing: AppTokens.spaceXs,
               children: [
                 _StatusBadge(
                   label: badgeText,
@@ -604,34 +700,33 @@ class _PatchDiffCard extends StatelessWidget {
                   textColor: badgeFg,
                   icon: icon,
                 ),
-                const SizedBox(width: AppTokens.spaceSm),
                 if (diff.opType == PatchOpType.shiftEvent &&
                     deltaMinutes != null)
                   _StatusBadge(
                     label: deltaMinutes! >= 0
                         ? '+$deltaMinutes분'
                         : '$deltaMinutes분',
-                    bgColor: AppTokens.marginTightBg,
-                    textColor: AppTokens.marginTight,
+                    bgColor: colors.marginTightBg,
+                    textColor: colors.marginTight,
                   ),
               ],
             ),
             const SizedBox(height: AppTokens.spaceMd),
             Text(
               '기존: ${diff.beforeLabel}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: AppTokens.textMuted,
+                color: colors.textMuted,
                 decoration: TextDecoration.lineThrough,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               '변경: ${diff.afterLabel}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppTokens.textPrimary,
+                color: colors.textPrimary,
               ),
             ),
             if (diff.opType == PatchOpType.replaceEvent &&
@@ -644,26 +739,26 @@ class _PatchDiffCard extends StatelessWidget {
                   _StatusBadge(
                     label: candidate!.isOpenNow ? '영업 중' : '영업 확인 필요',
                     bgColor: candidate!.isOpenNow
-                        ? AppTokens.marginSafeBg
-                        : AppTokens.marginTightBg,
+                        ? colors.marginSafeBg
+                        : colors.marginTightBg,
                     textColor: candidate!.isOpenNow
-                        ? AppTokens.marginSafe
-                        : AppTokens.marginTight,
+                        ? colors.marginSafe
+                        : colors.marginTight,
                   ),
                   _StatusBadge(
                     label: candidate!.isIndoor ? '실내' : '야외',
                     bgColor: candidate!.isIndoor
-                        ? AppTokens.rainBg
-                        : AppTokens.surfaceMuted,
+                        ? colors.rainBg
+                        : colors.surfaceMuted,
                     textColor: candidate!.isIndoor
-                        ? AppTokens.rainAccent
-                        : AppTokens.textSecondary,
+                        ? colors.rainAccent
+                        : colors.textSecondary,
                   ),
                   if (distanceText != null)
                     _StatusBadge(
                       label: distanceText,
-                      bgColor: AppTokens.surfaceMuted,
-                      textColor: AppTokens.textSecondary,
+                      bgColor: colors.surfaceMuted,
+                      textColor: colors.textSecondary,
                     ),
                 ],
               ),
@@ -672,9 +767,9 @@ class _PatchDiffCard extends StatelessWidget {
               const SizedBox(height: AppTokens.spaceSm),
               Text(
                 diff.reason,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: AppTokens.textSecondary,
+                  color: colors.textSecondary,
                   height: 1.35,
                 ),
               ),

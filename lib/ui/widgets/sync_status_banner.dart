@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 
 /// Displays online/offline state, pending offline sync count, stale snapshot
@@ -25,6 +26,7 @@ class SyncStatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final showStale = isSnapshotStale || (!isOnline && pendingSyncCount > 0);
     final shouldShow = !isOnline || pendingSyncCount > 0 || canUndo || showStale;
     if (!shouldShow) {
@@ -32,10 +34,8 @@ class SyncStatusBanner extends StatelessWidget {
     }
 
     final isOfflineState = !isOnline;
-    final bgColor =
-        isOfflineState ? AppTokens.offlineBg : AppTokens.surfaceMuted;
-    final accentColor =
-        isOfflineState ? AppTokens.offlineAccent : AppTokens.primary;
+    final bgColor = isOfflineState ? colors.offlineBg : colors.surfaceMuted;
+    final accentColor = isOfflineState ? colors.offlineAccent : colors.primary;
 
     return Container(
       width: double.infinity,
@@ -47,76 +47,84 @@ class SyncStatusBanner extends StatelessWidget {
         color: bgColor,
         border: Border(
           bottom: BorderSide(
-            color: isOfflineState ? AppTokens.offlineAccent : AppTokens.border,
+            color: isOfflineState ? colors.offlineAccent : colors.border,
           ),
         ),
       ),
-      child: Wrap(
-        spacing: AppTokens.spaceSm,
-        runSpacing: AppTokens.spaceXs,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        alignment: WrapAlignment.spaceBetween,
-        children: <Widget>[
-          Row(
-            mainAxisSize: MainAxisSize.min,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Wrap(
+            spacing: AppTokens.spaceSm,
+            runSpacing: AppTokens.spaceXs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
             children: <Widget>[
-              Icon(
-                isOnline ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
-                size: 18,
-                color: accentColor,
+              Wrap(
+                spacing: AppTokens.spaceSm,
+                runSpacing: AppTokens.spaceXs,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        isOnline
+                            ? Icons.cloud_done_rounded
+                            : Icons.cloud_off_rounded,
+                        size: 18,
+                        color: accentColor,
+                      ),
+                      const SizedBox(width: AppTokens.spaceXs + 2),
+                      Text(
+                        isOnline ? '온라인' : '오프라인',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: accentColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (pendingSyncCount > 0)
+                    _StatusPill(
+                      label: '대기 중 $pendingSyncCount건',
+                      bgColor: isOfflineState ? colors.chipOverlay : colors.rainBg,
+                      fgColor:
+                          isOfflineState ? colors.offlineAccent : colors.rainAccent,
+                      onTap: isOnline ? onFlushSync : null,
+                    ),
+                  if (showStale)
+                    _StatusPill(
+                      label: '스냅샷 미최신',
+                      bgColor: colors.marginTightBg,
+                      fgColor: colors.marginTight,
+                    ),
+                ],
               ),
-              const SizedBox(width: AppTokens.spaceXs + 2),
-              Text(
-                isOnline ? '온라인' : '오프라인',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: accentColor,
+              if (canUndo)
+                SizedBox(
+                  height: 40,
+                  child: TextButton.icon(
+                    onPressed: onUndo,
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.primary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.spaceMd,
+                      ),
+                      minimumSize: const Size(0, 40),
+                    ),
+                    icon: const Icon(Icons.undo_rounded, size: 18),
+                    label: const Text(
+                      'Undo',
+                      style:
+                          TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    ),
+                  ),
                 ),
-              ),
-              if (pendingSyncCount > 0) ...<Widget>[
-                const SizedBox(width: AppTokens.spaceSm),
-                _StatusPill(
-                  label: '대기 중 $pendingSyncCount건',
-                  bgColor: isOfflineState
-                      ? Colors.white.withValues(alpha: 0.7)
-                      : AppTokens.rainBg,
-                  fgColor: isOfflineState
-                      ? AppTokens.offlineAccent
-                      : AppTokens.rainAccent,
-                  onTap: isOnline ? onFlushSync : null,
-                ),
-              ],
-              if (showStale) ...<Widget>[
-                const SizedBox(width: AppTokens.spaceSm),
-                const _StatusPill(
-                  label: '스냅샷 미최신',
-                  bgColor: AppTokens.marginTightBg,
-                  fgColor: AppTokens.marginTight,
-                ),
-              ],
             ],
           ),
-          if (canUndo)
-            SizedBox(
-              height: 40,
-              child: TextButton.icon(
-                onPressed: onUndo,
-                style: TextButton.styleFrom(
-                  foregroundColor: AppTokens.primary,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.spaceMd,
-                  ),
-                  minimumSize: const Size(0, 40),
-                ),
-                icon: const Icon(Icons.undo_rounded, size: 18),
-                label: const Text(
-                  'Undo',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }

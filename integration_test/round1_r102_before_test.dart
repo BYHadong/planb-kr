@@ -10,6 +10,7 @@ import 'package:plan_b_trip/data/demo/demo_trips_data.dart';
 import 'package:plan_b_trip/di/app_providers.dart';
 import 'package:plan_b_trip/domain/models/enums.dart';
 import 'package:plan_b_trip/domain/models/patch_models.dart';
+import 'package:plan_b_trip/domain/models/timeline_event.dart';
 import 'package:plan_b_trip/ui/patch_review/patch_review_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,7 +25,10 @@ class _PreloadedWarningController extends TripController {
   TripState build() => _initial;
 
   @override
-  Future<bool> applyPendingPatch({bool allowDeadlineOverrun = false}) async {
+  Future<bool> applyPendingPatch({
+    bool allowDeadlineOverrun = false,
+    TimelineEvent? nextNavEvent,
+  }) async {
     final validation = state.pendingValidation;
     if (validation != null &&
         validation.hasDeadlineOverrun &&
@@ -32,7 +36,10 @@ class _PreloadedWarningController extends TripController {
       state = state.copyWith(errorMessage: '마감 초과 경고가 해결되지 않았습니다.');
       return false;
     }
-    return super.applyPendingPatch(allowDeadlineOverrun: allowDeadlineOverrun);
+    return super.applyPendingPatch(
+      allowDeadlineOverrun: allowDeadlineOverrun,
+      nextNavEvent: nextNavEvent,
+    );
   }
 }
 

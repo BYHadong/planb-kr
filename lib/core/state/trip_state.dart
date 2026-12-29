@@ -1,3 +1,6 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+
 import '../../domain/models/enums.dart';
 import '../../domain/models/parking_candidate.dart';
 import '../../domain/models/patch_models.dart';
@@ -27,6 +30,8 @@ class TripState {
     this.nearbyParkings = const <ParkingCandidate>[],
     this.reservationDrafts = const <ReservationDraft>[],
     this.pendingSyncCount = 0,
+    this.themeMode = ThemeMode.system,
+    this.pendingNavEvent,
     this.statusMessage,
     this.errorMessage,
   });
@@ -46,6 +51,8 @@ class TripState {
   final List<ParkingCandidate> nearbyParkings;
   final List<ReservationDraft> reservationDrafts;
   final int pendingSyncCount;
+  final ThemeMode themeMode;
+  final TimelineEvent? pendingNavEvent;
   final String? statusMessage;
   final String? errorMessage;
 
@@ -76,6 +83,8 @@ class TripState {
     List<ParkingCandidate>? nearbyParkings,
     List<ReservationDraft>? reservationDrafts,
     int? pendingSyncCount,
+    ThemeMode? themeMode,
+    Object? pendingNavEvent = _unset,
     Object? statusMessage = _unset,
     Object? errorMessage = _unset,
   }) {
@@ -105,6 +114,10 @@ class TripState {
       nearbyParkings: nearbyParkings ?? this.nearbyParkings,
       reservationDrafts: reservationDrafts ?? this.reservationDrafts,
       pendingSyncCount: pendingSyncCount ?? this.pendingSyncCount,
+      themeMode: themeMode ?? this.themeMode,
+      pendingNavEvent: identical(pendingNavEvent, _unset)
+          ? this.pendingNavEvent
+          : pendingNavEvent as TimelineEvent?,
       statusMessage: identical(statusMessage, _unset)
           ? this.statusMessage
           : statusMessage as String?,

@@ -6,12 +6,14 @@ import 'package:go_router/go_router.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/state/trip_controller.dart';
 import '../../core/state/trip_state.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/timeline_event.dart';
 import '../sheets/parking_alternatives_sheet.dart';
 import '../sheets/plan_b_trigger_sheet.dart';
 import '../widgets/nav_app_picker_sheet.dart';
+import '../widgets/responsive_center.dart';
 import '../widgets/sync_status_banner.dart';
 import '../widgets/timeline_event_card.dart';
 import '../widgets/travel_connector_row.dart';
@@ -23,8 +25,24 @@ class HomeTimelineScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = AppColors.of(context);
+
     ref.listen<TripState>(tripControllerProvider, (prev, next) {
       final messenger = ScaffoldMessenger.maybeOf(context);
+
+      final navEvent = next.pendingNavEvent;
+      if (navEvent != null && navEvent != prev?.pendingNavEvent) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!context.mounted) return;
+          final consumed = ref
+              .read(tripControllerProvider.notifier)
+              .consumePendingNavEvent();
+          if (consumed != null) {
+            _handleNavigate(context, ref, consumed);
+          }
+        });
+      }
+
       if (messenger == null) return;
 
       final error = next.errorMessage;
@@ -32,7 +50,7 @@ class HomeTimelineScreen extends ConsumerWidget {
         messenger.showSnackBar(
           SnackBar(
             content: Text(error),
-            backgroundColor: AppTokens.marginCritical,
+            backgroundColor: colors.marginCritical,
           ),
         );
         ref.read(tripControllerProvider.notifier).clearMessages();
@@ -50,6 +68,28 @@ class HomeTimelineScreen extends ConsumerWidget {
     final trip = state.activeTrip;
     final dayEvents = state.dayEvents;
     final daySegments = state.daySegments;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final isCompactBar = screenWidth < 390 || textScale > 1.15;
+
+    final themeIcon = switch (state.themeMode) {
+      ThemeMode.system => Icons.brightness_auto_rounded,
+      ThemeMode.light => Icons.light_mode_rounded,
+      ThemeMode.dark => Icons.dark_mode_rounded,
+    };
+    final themeTooltip = switch (state.themeMode) {
+      ThemeMode.system => '테마: 시스템 (탭하여 라이트)',
+      ThemeMode.light => '테마: 라이트 (탭하여 다크)',
+      ThemeMode.dark => '테마: 다크 (탭하여 시스템)',
+    };
+
+    final compactIconStyle = isCompactBar
+        ? IconButton.styleFrom(
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            minimumSize: const Size(38, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+          )
+        : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -61,17 +101,20 @@ class HomeTimelineScreen extends ConsumerWidget {
               trip?.title ?? '오늘 타임라인',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 18,
+              style: TextStyle(
+                fontSize: isCompactBar ? 16 : 18,
                 fontWeight: FontWeight.w800,
+                color: colors.textPrimary,
               ),
             ),
             if (trip != null)
               Text(
                 '${trip.vehicleClass.label} · 반경 ${trip.searchRadiusKm.toStringAsFixed(0)}km',
-                style: const TextStyle(
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
                   fontSize: 12,
-                  color: AppTokens.textSecondary,
+                  color: colors.textSecondary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -80,52 +123,70 @@ class HomeTimelineScreen extends ConsumerWidget {
         actions: <Widget>[
           IconButton(
             onPressed: () =>
+                ref.read(tripControllerProvider.notifier).cycleThemeMode(),
+            tooltip: themeTooltip,
+            style: compactIconStyle,
+            icon: Icon(themeIcon, color: colors.textSecondary),
+          ),
+          IconButton(
+            onPressed: () =>
                 ref.read(tripControllerProvider.notifier).toggleOnline(),
             tooltip: state.isOnline ? '오프라인 전환' : '온라인 전환',
+            style: compactIconStyle,
             icon: Icon(
               state.isOnline ? Icons.wifi_rounded : Icons.wifi_off_rounded,
-              color: state.isOnline
-                  ? AppTokens.marginSafe
-                  : AppTokens.offlineAccent,
+              color: state.isOnline ? colors.marginSafe : colors.offlineAccent,
             ),
           ),
           IconButton(
             onPressed: () => _pushRoute(context, AppRoutes.importLock),
             tooltip: '가져오기',
-            icon: const Icon(Icons.file_download_outlined),
+            style: compactIconStyle,
+            icon: Icon(Icons.file_download_outlined, color: colors.textPrimary),
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: AppTokens.spaceSm),
-            child: TextButton.icon(
+          if (isCompactBar)
+            IconButton(
               onPressed: () => _pushRoute(context, AppRoutes.sharedView),
-              style: TextButton.styleFrom(
-                foregroundColor: AppTokens.primary,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-              ),
-              icon: const Icon(Icons.share_rounded, size: 18),
-              label: const Text(
-                '공유 링크',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              tooltip: '공유 링크',
+              style: compactIconStyle,
+              icon: Icon(Icons.share_rounded, color: colors.primary),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(right: AppTokens.spaceSm),
+              child: TextButton.icon(
+                onPressed: () => _pushRoute(context, AppRoutes.sharedView),
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.primary,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                ),
+                icon: const Icon(Icons.share_rounded, size: 18),
+                label: const Text(
+                  '공유 링크',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
               ),
             ),
-          ),
         ],
       ),
       body: Column(
         children: <Widget>[
           // Day selector + WeatherBadge bar
           Container(
-            color: AppTokens.surface,
+            width: double.infinity,
+            color: colors.surface,
             padding: const EdgeInsets.fromLTRB(
               AppTokens.spaceMd,
               AppTokens.spaceXs,
               AppTokens.spaceMd,
               AppTokens.spaceSm,
             ),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: SingleChildScrollView(
+            child: ResponsiveCenter(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final stackHeader =
+                      constraints.maxWidth < 390 || textScale > 1.15;
+                  final dayChips = SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: <Widget>[
@@ -144,17 +205,38 @@ class HomeTimelineScreen extends ConsumerWidget {
                           ),
                       ],
                     ),
-                  ),
-                ),
-                const SizedBox(width: AppTokens.spaceSm),
-                WeatherBadge(
-                  weather: state.weather,
-                  forceRainSimulation: state.forceRainSimulation,
-                  onTap: () => ref
-                      .read(tripControllerProvider.notifier)
-                      .toggleRainSimulation(),
-                ),
-              ],
+                  );
+                  final weatherBadge = WeatherBadge(
+                    weather: state.weather,
+                    forceRainSimulation: state.forceRainSimulation,
+                    onTap: () => ref
+                        .read(tripControllerProvider.notifier)
+                        .toggleRainSimulation(),
+                  );
+
+                  if (stackHeader) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        dayChips,
+                        const SizedBox(height: AppTokens.spaceXs),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: weatherBadge,
+                        ),
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    children: <Widget>[
+                      Expanded(child: dayChips),
+                      const SizedBox(width: AppTokens.spaceSm),
+                      weatherBadge,
+                    ],
+                  );
+                },
+              ),
             ),
           ),
 
@@ -178,106 +260,115 @@ class HomeTimelineScreen extends ConsumerWidget {
               AppTokens.spaceMd,
               AppTokens.spaceMd,
             ),
-            decoration: const BoxDecoration(
-              color: AppTokens.surface,
+            decoration: BoxDecoration(
+              color: colors.surface,
               border: Border(
-                bottom: BorderSide(color: AppTokens.border),
+                bottom: BorderSide(color: colors.border),
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: <Widget>[
-                      for (final chip in TriggerVariableChip.values)
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            right: AppTokens.spaceSm,
-                          ),
-                          child: _VariableChipButton(
-                            chip: chip,
-                            isSelected: state.selectedTriggers.contains(chip),
-                            onTap: () => _handleVariableChipTap(
-                              context,
-                              ref,
-                              chip,
-                              dayEvents,
+            child: ResponsiveCenter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: <Widget>[
+                        for (final chip in TriggerVariableChip.values)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              right: AppTokens.spaceSm,
+                            ),
+                            child: _VariableChipButton(
+                              chip: chip,
+                              isSelected: state.selectedTriggers.contains(chip),
+                              onTap: () => _handleVariableChipTap(
+                                context,
+                                ref,
+                                chip,
+                                dayEvents,
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppTokens.spaceSm),
-                SizedBox(
-                  height: AppTokens.kMinDriverTouchHeight,
-                  child: ElevatedButton.icon(
-                    onPressed: () => PlanBTriggerSheet.show(context),
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(
-                        double.infinity,
-                        AppTokens.kMinDriverTouchHeight,
+                  const SizedBox(height: AppTokens.spaceSm),
+                  SizedBox(
+                    height: AppTokens.kMinDriverTouchHeight,
+                    child: ElevatedButton.icon(
+                      onPressed: () => PlanBTriggerSheet.show(context),
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(
+                          double.infinity,
+                          AppTokens.kMinDriverTouchHeight,
+                        ),
+                      ),
+                      icon: const Icon(Icons.mic_rounded, size: 22),
+                      label: const Text(
+                        '말로 수정하기',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    icon: const Icon(Icons.mic_rounded, size: 22),
-                    label: const Text('말로 수정하기'),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
 
           // Scrollable Timeline
           Expanded(
             child: dayEvents.isEmpty
-                ? const Center(
+                ? Center(
                     child: Text(
                       '표시할 일정이 없습니다.',
                       style: TextStyle(
                         fontSize: 16,
-                        color: AppTokens.textSecondary,
+                        color: colors.textSecondary,
                       ),
                     ),
                   )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppTokens.spaceMd,
-                      AppTokens.spaceMd,
-                      AppTokens.spaceMd,
-                      AppTokens.spaceXl,
-                    ),
-                    itemCount: dayEvents.length,
-                    itemBuilder: (context, index) {
-                      final event = dayEvents[index];
-                      final hasConnectorAfter = index < daySegments.length;
+                : ResponsiveCenter(
+                    child: ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppTokens.spaceMd,
+                        AppTokens.spaceMd,
+                        AppTokens.spaceMd,
+                        AppTokens.spaceXl,
+                      ),
+                      itemCount: dayEvents.length,
+                      itemBuilder: (context, index) {
+                        final event = dayEvents[index];
+                        final hasConnectorAfter = index < daySegments.length;
 
-                      return Column(
-                        children: <Widget>[
-                          TimelineEventCard(
-                            event: event,
-                            onNavigate: () => _handleNavigate(
-                              context,
-                              ref,
-                              event,
+                        return Column(
+                          children: <Widget>[
+                            TimelineEventCard(
+                              event: event,
+                              onNavigate: () => _handleNavigate(
+                                context,
+                                ref,
+                                event,
+                              ),
+                              onOpenParking: () =>
+                                  ParkingAlternativesSheet.show(
+                                context,
+                                targetEvent: event,
+                              ),
+                              onQuickReplace: !event.isLocked
+                                  ? () => PlanBTriggerSheet.show(
+                                        context,
+                                        focusEvent: event,
+                                      )
+                                  : null,
                             ),
-                            onOpenParking: () => ParkingAlternativesSheet.show(
-                              context,
-                              targetEvent: event,
-                            ),
-                            onQuickReplace: !event.isLocked
-                                ? () => PlanBTriggerSheet.show(
-                                      context,
-                                      focusEvent: event,
-                                    )
-                                : null,
-                          ),
-                          if (hasConnectorAfter)
-                            TravelConnectorRow(segment: daySegments[index]),
-                        ],
-                      );
-                    },
+                            if (hasConnectorAfter)
+                              TravelConnectorRow(segment: daySegments[index]),
+                          ],
+                        );
+                      },
+                    ),
                   ),
           ),
         ],
@@ -350,6 +441,7 @@ class _VariableChipButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final icon = switch (chip) {
       TriggerVariableChip.rain => Icons.umbrella_rounded,
       TriggerVariableChip.closedOrWait => Icons.hourglass_bottom_rounded,
@@ -357,9 +449,9 @@ class _VariableChipButton extends StatelessWidget {
       TriggerVariableChip.lowEnergy => Icons.battery_alert_rounded,
     };
 
-    final bgColor = isSelected ? AppTokens.rainBg : AppTokens.background;
-    final fgColor = isSelected ? AppTokens.primary : AppTokens.textPrimary;
-    final borderColor = isSelected ? AppTokens.primary : AppTokens.border;
+    final bgColor = isSelected ? colors.rainBg : colors.background;
+    final fgColor = isSelected ? colors.primary : colors.textPrimary;
+    final borderColor = isSelected ? colors.primary : colors.border;
 
     return SizedBox(
       height: 48,

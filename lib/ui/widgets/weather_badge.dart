@@ -1,12 +1,11 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/weather_snapshot.dart';
 
 /// Compact, tappable weather badge showing precipitation probability and temp.
-///
-/// Tapping triggers [onTap] (typically toggling rain simulation).
 class WeatherBadge extends StatelessWidget {
   const WeatherBadge({
     super.key,
@@ -21,11 +20,12 @@ class WeatherBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final snapshot = weather;
     final isRainy = forceRainSimulation || (snapshot?.isRainy ?? false);
-    final bgColor = isRainy ? AppTokens.rainBg : AppTokens.surfaceMuted;
-    final fgColor = isRainy ? AppTokens.rainAccent : AppTokens.textPrimary;
-    final borderColor = isRainy ? AppTokens.rainAccent : AppTokens.border;
+    final bgColor = isRainy ? colors.rainBg : colors.surfaceMuted;
+    final fgColor = isRainy ? colors.rainAccent : colors.textPrimary;
+    final borderColor = isRainy ? colors.rainAccent : colors.border;
     final icon = isRainy ? Icons.umbrella_rounded : Icons.wb_sunny_rounded;
 
     final String label;
@@ -80,15 +80,15 @@ class WeatherBadge extends StatelessWidget {
                       vertical: 1,
                     ),
                     decoration: BoxDecoration(
-                      color: AppTokens.rainAccent,
+                      color: colors.rainAccent,
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: const Text(
+                    child: Text(
                       'SIM',
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                        color: colors.onPrimary,
                       ),
                     ),
                   ),
