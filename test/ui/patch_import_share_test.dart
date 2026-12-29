@@ -117,6 +117,7 @@ class _FakeLlmService implements LlmPatchGeneratorService {
 class _FakeStorageService implements TimelineStorageService {
   TripPlan? savedTrip;
   TripPlan? savedUndo;
+  List<TripPlan> savedArchives = <TripPlan>[];
 
   @override
   Future<TripPlan?> loadActiveTrip() async => savedTrip;
@@ -135,9 +136,18 @@ class _FakeStorageService implements TimelineStorageService {
   }
 
   @override
+  Future<List<TripPlan>> loadArchivedTrips() async => savedArchives;
+
+  @override
+  Future<void> saveArchivedTrips(List<TripPlan> trips) async {
+    savedArchives = List<TripPlan>.from(trips);
+  }
+
+  @override
   Future<void> clearAll() async {
     savedTrip = null;
     savedUndo = null;
+    savedArchives = <TripPlan>[];
   }
 }
 

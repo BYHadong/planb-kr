@@ -82,6 +82,10 @@ abstract interface class TimelineStorageService {
 
   Future<void> saveUndoSnapshot(TripPlan? snapshot);
 
+  Future<List<TripPlan>> loadArchivedTrips();
+
+  Future<void> saveArchivedTrips(List<TripPlan> trips);
+
   Future<void> clearAll();
 }
 

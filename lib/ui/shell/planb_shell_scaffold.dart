@@ -6,13 +6,14 @@ import 'package:go_router/go_router.dart';
 import '../../core/state/trip_controller.dart';
 import '../../core/theme/app_colors.dart';
 
-/// Persistent 4-tab Material 3 bottom navigation shell for PlanB KR.
+/// Persistent 5-tab Material 3 bottom navigation shell for PlanB KR.
 ///
 /// Branches:
-/// - 0: `일정` (Home timeline)
+/// - 0: `일정` (Home timeline + mood tiles + CRUD FAB)
 /// - 1: `플랜B` (Plan B studio assistant)
 /// - 2: `예약·고정` (Import & LOCK setup; `tooltip: '가져오기'` for E2E parity)
-/// - 3: `공유·설정` (Share, vehicle profile, theme & offline sync hub)
+/// - 3: `추억` (Multi-trip archive & `#tag` memory search)
+/// - 4: `공유·설정` (Share, trip switcher, vehicle profile, theme & sync hub)
 class PlanBShellScaffold extends ConsumerWidget {
   const PlanBShellScaffold({
     super.key,
@@ -34,7 +35,7 @@ class PlanBShellScaffold extends ConsumerWidget {
     final state = ref.watch(tripControllerProvider);
     final screenWidth = MediaQuery.sizeOf(context).width;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-    final isTight = screenWidth < 360 || textScale > 1.15;
+    final isTight = screenWidth < 390 || textScale > 1.15;
 
     final unconfirmedDraftCount = state.reservationDrafts
         .where((d) => !d.isDuplicate && d.selectedForLock)
@@ -47,9 +48,16 @@ class PlanBShellScaffold extends ConsumerWidget {
             labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((states) {
               final isSelected = states.contains(WidgetState.selected);
               return TextStyle(
-                fontSize: 10.5,
+                fontSize: screenWidth < 360 || textScale > 1.2 ? 9.5 : 10.5,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                letterSpacing: -0.35,
+                letterSpacing: -0.45,
+                color: isSelected ? colors.primary : colors.textMuted,
+              );
+            }),
+            iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((states) {
+              final isSelected = states.contains(WidgetState.selected);
+              return IconThemeData(
+                size: 21,
                 color: isSelected ? colors.primary : colors.textMuted,
               );
             }),
@@ -110,6 +118,12 @@ class PlanBShellScaffold extends ConsumerWidget {
                 ),
                 label: '예약·고정',
                 tooltip: '가져오기',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.auto_stories_outlined),
+                selectedIcon: Icon(Icons.auto_stories_rounded),
+                label: '추억',
+                tooltip: '추억',
               ),
               NavigationDestination(
                 icon: Badge(

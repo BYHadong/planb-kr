@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../data/demo/demo_trips_data.dart';
 import '../../domain/models/enums.dart';
+import '../../domain/models/trip_plan.dart';
 import '../widgets/planb_icons.dart';
 import '../widgets/responsive_center.dart';
 
@@ -34,6 +35,169 @@ class TripShareSettingsScreen extends ConsumerWidget {
         SnackBar(content: Text('공유 링크 생성 실패: $e')),
       );
     }
+  }
+
+  Future<void> _showEditTripDialog(
+    BuildContext context,
+    WidgetRef ref,
+    TripPlan trip,
+  ) async {
+    final titleCtrl = TextEditingController(text: trip.title);
+    var totalDays = trip.totalDays;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('여행 정보 수정'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              TextField(
+                controller: titleCtrl,
+                decoration: const InputDecoration(labelText: '여행 제목'),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  const Text('여행 일수'),
+                  Row(
+                    children: <Widget>[
+                      IconButton(
+                        onPressed: totalDays > 1
+                            ? () => setDialogState(() => totalDays--)
+                            : null,
+                        icon: const Icon(Icons.remove_circle_outline_rounded),
+                      ),
+                      Text(
+                        '$totalDays일',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: AppTokens.tabularFigures,
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: totalDays < 14
+                            ? () => setDialogState(() => totalDays++)
+                            : null,
+                        icon: const Icon(Icons.add_circle_outline_rounded),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(false),
+              child: const Text('취소'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(true),
+              style: ElevatedButton.styleFrom(minimumSize: const Size(0, 44)),
+              child: const Text('저장'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved == true && context.mounted) {
+      await ref.read(tripControllerProvider.notifier).updateActiveTripMetadata(
+            title: titleCtrl.text.trim(),
+            totalDays: totalDays,
+          );
+    }
+    titleCtrl.dispose();
+  }
+
+  Future<void> _showCreateTripDialog(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final titleCtrl = TextEditingController();
+    final regionCtrl = TextEditingController(text: 'JEJU');
+    var totalDays = 2;
+    final created = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('새 여행 만들기'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              TextField(
+                controller: titleCtrl,
+                decoration: const InputDecoration(
+                  labelText: '여행 제목',
+                  hintText: '예) 부산 광안리 1박 2일',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: regionCtrl,
+                decoration: const InputDecoration(
+                  labelText: '지역 코드',
+                  hintText: 'JEJU / GANGNEUNG',
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  const Text('여행 일수'),
+                  Row(
+                    children: <Widget>[
+                      IconButton(
+                        onPressed: totalDays > 1
+                            ? () => setDialogState(() => totalDays--)
+                            : null,
+                        icon: const Icon(Icons.remove_circle_outline_rounded),
+                      ),
+                      Text(
+                        '$totalDays일',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: AppTokens.tabularFigures,
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: totalDays < 14
+                            ? () => setDialogState(() => totalDays++)
+                            : null,
+                        icon: const Icon(Icons.add_circle_outline_rounded),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(false),
+              child: const Text('취소'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(true),
+              style: ElevatedButton.styleFrom(minimumSize: const Size(0, 44)),
+              child: const Text('만들기'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (created == true && context.mounted) {
+      await ref.read(tripControllerProvider.notifier).createNewTrip(
+            title: titleCtrl.text.trim(),
+            regionCode: regionCtrl.text.trim(),
+            startDate: DateTime.now(),
+            totalDays: totalDays,
+          );
+      if (context.mounted) context.go(AppRoutes.home);
+    }
+    titleCtrl.dispose();
+    regionCtrl.dispose();
   }
 
   @override
@@ -185,7 +349,32 @@ class TripShareSettingsScreen extends ConsumerWidget {
                               ),
                             ),
                           ),
+                          if (trip != null)
+                            TextButton(
+                              onPressed: () =>
+                                  _showEditTripDialog(context, ref, trip),
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(0, 36),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                              ),
+                              child: const Text('정보 수정'),
+                            ),
                         ],
+                      ),
+                      const SizedBox(height: AppTokens.spaceSm),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 46,
+                        child: OutlinedButton.icon(
+                          onPressed: () => _showCreateTripDialog(context, ref),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 46),
+                          ),
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          label: const Text('새 여행 만들기'),
+                        ),
                       ),
                       const SizedBox(height: AppTokens.spaceMd),
                       Text(

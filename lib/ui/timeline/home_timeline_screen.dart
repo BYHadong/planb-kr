@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/timeline_event.dart';
+import '../sheets/event_editor_sheet.dart';
 import '../sheets/parking_alternatives_sheet.dart';
 import '../sheets/plan_b_trigger_sheet.dart';
 import '../widgets/nav_app_picker_sheet.dart';
@@ -72,11 +73,28 @@ class HomeTimelineScreen extends ConsumerWidget {
     final trip = state.activeTrip;
     final dayEvents = state.dayEvents;
     final daySegments = state.daySegments;
+    final isRainy = state.forceRainSimulation || (state.weather?.isRainy ?? false);
     final screenWidth = MediaQuery.sizeOf(context).width;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final isCompactBar = screenWidth < 390 || textScale > 1.15;
 
     return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: trip == null
+            ? null
+            : () => EventEditorSheet.show(
+                  context,
+                  defaultDayIndex: state.selectedDayIndex,
+                ),
+        backgroundColor: colors.primary,
+        foregroundColor: colors.onPrimary,
+        elevation: 2,
+        icon: const Icon(Icons.add_rounded, size: 20),
+        label: const Text(
+          '일정 추가',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
       appBar: AppBar(
         titleSpacing: AppTokens.spaceLg,
         title: Row(
@@ -162,7 +180,7 @@ class HomeTimelineScreen extends ConsumerWidget {
                   AppTokens.spaceLg,
                   AppTokens.spaceMd,
                   AppTokens.spaceLg,
-                  AppTokens.spaceXl,
+                  96,
                 ),
                 children: <Widget>[
                   // Sub-header: soft day pills + WeatherBadge
@@ -281,6 +299,7 @@ class HomeTimelineScreen extends ConsumerWidget {
                     for (var index = 0; index < dayEvents.length; index++) ...<Widget>[
                       TimelineEventCard(
                         event: dayEvents[index],
+                        isRainyContext: isRainy,
                         onNavigate: () => _handleNavigate(
                           context,
                           ref,
@@ -296,6 +315,27 @@ class HomeTimelineScreen extends ConsumerWidget {
                                   focusEvent: dayEvents[index],
                                 )
                             : null,
+                        onEdit: () => EventEditorSheet.show(
+                          context,
+                          existingEvent: dayEvents[index],
+                          defaultDayIndex: dayEvents[index].dayIndex,
+                        ),
+                        onToggleLock: () => ref
+                            .read(tripControllerProvider.notifier)
+                            .toggleEventLock(dayEvents[index].id),
+                        onDelete: () => _confirmDeleteEvent(
+                          context,
+                          ref,
+                          dayEvents[index],
+                        ),
+                        onTagTap: (tag) {
+                          final controller =
+                              ref.read(tripControllerProvider.notifier);
+                          controller.clearMemoryFilters();
+                          controller.toggleMemoryTag(tag);
+                          final router = GoRouter.maybeOf(context);
+                          router?.go(AppRoutes.memories);
+                        },
                       ),
                       if (index < daySegments.length)
                         TravelConnectorRow(segment: daySegments[index]),
@@ -350,6 +390,48 @@ class HomeTimelineScreen extends ConsumerWidget {
           appType: navApp,
           event: event,
         );
+  }
+
+  Future<void> _confirmDeleteEvent(
+    BuildContext context,
+    WidgetRef ref,
+    TimelineEvent event,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('일정을 삭제할까요?'),
+        content: Text('"${event.title}" 일정을 타임라인에서 삭제합니다.'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('취소'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.of(dialogCtx).marginCritical,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(0, 44),
+            ),
+            child: const Text('삭제'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final controller = ref.read(tripControllerProvider.notifier);
+    final deleted = await controller.deleteTimelineEvent(event.id);
+    if (!context.mounted || !deleted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        content: Text('"${event.title}" 일정을 삭제했습니다.'),
+        action: SnackBarAction(
+          label: '되돌리기',
+          onPressed: () => controller.undoLastDeleteEvent(),
+        ),
+      ),
+    );
   }
 
   static TimelineEvent? _pickDefaultFlexOrFirst(List<TimelineEvent> events) {

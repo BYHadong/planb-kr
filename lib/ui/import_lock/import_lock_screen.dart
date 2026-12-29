@@ -9,6 +9,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/reservation_draft.dart';
+import '../../domain/services/mood_tile_catalog.dart';
+import '../widgets/mood_tile_image.dart';
 import '../widgets/planb_icons.dart';
 import '../widgets/responsive_center.dart';
 
@@ -397,6 +399,10 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
                     timeLabel:
                         '${_formatDateTime(draft.startTime)} ~ ${_formatDateTime(draft.endTime)}',
                     onToggle: () => onToggleDraft(draft.id),
+                    onEdit: () => _editDraft(context, draft),
+                    onDelete: () => ref
+                        .read(tripControllerProvider.notifier)
+                        .deleteReservationDraft(draft.id),
                   ),
                 ),
               ),
@@ -424,6 +430,71 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _editDraft(BuildContext context, ReservationDraft draft) async {
+    final titleCtrl = TextEditingController(text: draft.title);
+    final addressCtrl = TextEditingController(text: draft.address);
+    final tagCtrl = TextEditingController(text: draft.tags.join(', '));
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('예약 초안 수정'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleCtrl,
+                decoration: const InputDecoration(labelText: '제목'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: addressCtrl,
+                decoration: const InputDecoration(labelText: '주소'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: tagCtrl,
+                decoration: const InputDecoration(
+                  labelText: '#해시태그 (쉼표 구분)',
+                  hintText: '예) 숙소, 오션뷰, 체크인',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('취소'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: ElevatedButton.styleFrom(minimumSize: const Size(0, 44)),
+            child: const Text('저장'),
+          ),
+        ],
+      ),
+    );
+
+    if (saved == true && mounted) {
+      final newTitle = titleCtrl.text.trim();
+      final parsedTags = MoodTileCatalog.sanitizeTags(
+        tagCtrl.text.split(RegExp(r'[\s,]+')),
+      );
+      ref.read(tripControllerProvider.notifier).updateReservationDraft(
+            draft.copyWith(
+              title: newTitle.isEmpty ? draft.title : newTitle,
+              address: addressCtrl.text.trim(),
+              tags: parsedTags,
+            ),
+          );
+    }
+    titleCtrl.dispose();
+    addressCtrl.dispose();
+    tagCtrl.dispose();
   }
 
   Widget _buildManualPasteCard(
@@ -621,16 +692,21 @@ class _DraftTile extends StatelessWidget {
     required this.draft,
     required this.timeLabel,
     required this.onToggle,
+    this.onEdit,
+    this.onDelete,
   });
 
   final ReservationDraft draft;
   final String timeLabel;
   final VoidCallback onToggle;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final isLocked = draft.selectedForLock && !draft.isDuplicate;
+    final previewEvent = draft.toLockedEvent(dayIndex: 0);
 
     return Material(
       color: isLocked ? colors.lockBg : colors.surfaceMuted,
@@ -647,101 +723,141 @@ class _DraftTile extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(left: 4),
             child: CheckboxListTile(
-                value: isLocked,
-                onChanged: draft.isDuplicate ? null : (_) => onToggle(),
-                controlAffinity: ListTileControlAffinity.trailing,
-                activeColor: colors.lockBadge,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: AppTokens.spaceMd,
-                  vertical: AppTokens.spaceXs,
-                ),
-                title: Row(
-                  children: [
-                    PlanBCategoryMedallion(
-                      category: draft.category,
-                      isLocked: isLocked,
-                      size: 32,
+              value: isLocked,
+              onChanged: draft.isDuplicate ? null : (_) => onToggle(),
+              controlAffinity: ListTileControlAffinity.trailing,
+              activeColor: colors.lockBadge,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.spaceMd,
+                vertical: AppTokens.spaceXs,
+              ),
+              title: Row(
+                children: [
+                  MoodTileImage.forEvent(
+                    event: previewEvent,
+                    size: 42,
+                    borderRadius: 10,
+                    showLockSeal: isLocked,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      draft.title,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.25,
+                        color: colors.textPrimary,
+                      ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        draft.title,
+                  ),
+                ],
+              ),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$timeLabel  ${draft.source.label}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: colors.textSecondary,
+                        fontFeatures: AppTokens.tabularFigures,
+                      ),
+                    ),
+                    if (draft.address.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        draft.address,
                         style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.25,
-                          color: colors.textPrimary,
+                          fontSize: 12,
+                          color: colors.textMuted,
                         ),
                       ),
+                    ],
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (draft.isDuplicate)
+                          _DraftBadge(
+                            label: '중복 감지됨',
+                            bgColor: colors.marginTightBg,
+                            fgColor: colors.marginTight,
+                          ),
+                        if (draft.usedLlmFallbackParser)
+                          _DraftBadge(
+                            label: '폴백 사용',
+                            bgColor: colors.offlineBg,
+                            fgColor: colors.offlineAccent,
+                          ),
+                        if (!draft.isDuplicate)
+                          _DraftBadge(
+                            label: 'LOCK',
+                            bgColor: colors.lockBadge,
+                            fgColor: Colors.white,
+                          ),
+                        if (onEdit != null)
+                          InkWell(
+                            onTap: onEdit,
+                            borderRadius: BorderRadius.circular(5),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                '수정',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.primary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (onDelete != null)
+                          InkWell(
+                            onTap: onDelete,
+                            borderRadius: BorderRadius.circular(5),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                '삭제',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.marginCritical,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ],
                 ),
-                subtitle: Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '$timeLabel  ${draft.source.label}',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: colors.textSecondary,
-                          fontFeatures: AppTokens.tabularFigures,
-                        ),
-                      ),
-                      if (draft.address.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          draft.address,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: colors.textMuted,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: [
-                          if (draft.isDuplicate)
-                            _DraftBadge(
-                              label: '중복 감지됨',
-                              bgColor: colors.marginTightBg,
-                              fgColor: colors.marginTight,
-                            ),
-                          if (draft.usedLlmFallbackParser)
-                            _DraftBadge(
-                              label: '폴백 사용',
-                              bgColor: colors.offlineBg,
-                              fgColor: colors.offlineAccent,
-                            ),
-                          if (!draft.isDuplicate)
-                            _DraftBadge(
-                              label: 'LOCK',
-                              bgColor: colors.lockBadge,
-                              fgColor: Colors.white,
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
               ),
             ),
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: 4,
-              child: ColoredBox(
-                color: isLocked ? colors.lockAccent : colors.border,
-              ),
+          ),
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: 4,
+            child: ColoredBox(
+              color: isLocked ? colors.lockAccent : colors.border,
             ),
-          ],
-        ),
-      );
+          ),
+        ],
+      ),
+    );
   }
 }
 

@@ -43,6 +43,7 @@ class _PlanBAppState extends ConsumerState<PlanBApp> {
       if (!mounted) return;
       ref.read(tripControllerProvider.notifier).initialize(
             fallbackTrip: DemoTripsData.jejuTrip(),
+            fallbackArchivedTrips: DemoTripsData.defaultArchivedTrips(),
           );
     });
   }

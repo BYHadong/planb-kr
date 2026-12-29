@@ -15,6 +15,7 @@ class SharedPrefsTimelineStorage implements TimelineStorageService {
 
   static const String activeTripKey = 'planb_active_trip_v1';
   static const String undoSnapshotKey = 'planb_undo_snapshot_v1';
+  static const String archivedTripsKey = 'planb_archived_trips_v1';
 
   final SharedPreferences? prefs;
   final Future<SharedPreferences> Function() _prefsProvider;
@@ -41,10 +42,37 @@ class SharedPrefsTimelineStorage implements TimelineStorageService {
   }
 
   @override
+  Future<List<TripPlan>> loadArchivedTrips() async {
+    final prefs = await _instance();
+    final raw = prefs.getString(archivedTripsKey);
+    if (raw == null || raw.trim().isEmpty) return const <TripPlan>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List<dynamic>) return const <TripPlan>[];
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(TripPlan.fromJson)
+          .toList();
+    } on FormatException {
+      return const <TripPlan>[];
+    } on TypeError {
+      return const <TripPlan>[];
+    }
+  }
+
+  @override
+  Future<void> saveArchivedTrips(List<TripPlan> trips) async {
+    final prefs = await _instance();
+    final payload = trips.map((t) => t.toJson()).toList();
+    await prefs.setString(archivedTripsKey, jsonEncode(payload));
+  }
+
+  @override
   Future<void> clearAll() async {
     final prefs = await _instance();
     await prefs.remove(activeTripKey);
     await prefs.remove(undoSnapshotKey);
+    await prefs.remove(archivedTripsKey);
   }
 
   Future<TripPlan?> _readTrip(String key) async {

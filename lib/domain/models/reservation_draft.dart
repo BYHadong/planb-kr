@@ -19,6 +19,8 @@ class ReservationDraft {
     this.isDuplicate = false,
     this.duplicateOfEventId,
     this.selectedForLock = true,
+    this.tags = const <String>[],
+    this.moodTileId,
   });
 
   final String id;
@@ -35,6 +37,8 @@ class ReservationDraft {
   final bool isDuplicate;
   final String? duplicateOfEventId;
   final bool selectedForLock;
+  final List<String> tags;
+  final String? moodTileId;
 
   TimelineEvent toLockedEvent({required int dayIndex, String? idOverride}) {
     final subtitleParts = <String>[
@@ -58,6 +62,8 @@ class ReservationDraft {
       priority: 5,
       source: source,
       reservationCode: reservationCode,
+      tags: tags,
+      moodTileId: moodTileId,
     );
   }
 
@@ -76,6 +82,8 @@ class ReservationDraft {
     bool? isDuplicate,
     Object? duplicateOfEventId = _unset,
     bool? selectedForLock,
+    List<String>? tags,
+    Object? moodTileId = _unset,
   }) {
     return ReservationDraft(
       id: id ?? this.id,
@@ -99,6 +107,10 @@ class ReservationDraft {
           ? this.duplicateOfEventId
           : duplicateOfEventId as String?,
       selectedForLock: selectedForLock ?? this.selectedForLock,
+      tags: tags ?? this.tags,
+      moodTileId: identical(moodTileId, _unset)
+          ? this.moodTileId
+          : moodTileId as String?,
     );
   }
 
@@ -119,9 +131,12 @@ class ReservationDraft {
         if (duplicateOfEventId != null)
           'duplicateOfEventId': duplicateOfEventId,
         'selectedForLock': selectedForLock,
+        if (tags.isNotEmpty) 'tags': tags,
+        if (moodTileId != null) 'moodTileId': moodTileId,
       };
 
   factory ReservationDraft.fromJson(Map<String, dynamic> json) {
+    final rawTags = json['tags'];
     return ReservationDraft(
       id: json['id'] as String,
       source: ReservationSource.fromJson(json['source'] as String),
@@ -139,6 +154,10 @@ class ReservationDraft {
       isDuplicate: json['isDuplicate'] as bool? ?? false,
       duplicateOfEventId: json['duplicateOfEventId'] as String?,
       selectedForLock: json['selectedForLock'] as bool? ?? true,
+      tags: rawTags is List<dynamic>
+          ? rawTags.map((e) => e.toString()).toList()
+          : const <String>[],
+      moodTileId: json['moodTileId'] as String?,
     );
   }
 

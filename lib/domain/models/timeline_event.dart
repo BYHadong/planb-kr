@@ -21,6 +21,8 @@ class TimelineEvent {
     this.reservationCode,
     this.attachedParking,
     this.notes,
+    this.tags = const <String>[],
+    this.moodTileId,
   });
 
   final String id;
@@ -39,6 +41,8 @@ class TimelineEvent {
   final String? reservationCode;
   final ParkingCandidate? attachedParking;
   final String? notes;
+  final List<String> tags;
+  final String? moodTileId;
 
   int get durationMinutes => endTime.difference(startTime).inMinutes;
 
@@ -65,6 +69,8 @@ class TimelineEvent {
     Object? reservationCode = _unset,
     Object? attachedParking = _unset,
     Object? notes = _unset,
+    List<String>? tags,
+    Object? moodTileId = _unset,
   }) {
     return TimelineEvent(
       id: id ?? this.id,
@@ -87,6 +93,10 @@ class TimelineEvent {
           ? this.attachedParking
           : attachedParking as ParkingCandidate?,
       notes: identical(notes, _unset) ? this.notes : notes as String?,
+      tags: tags ?? this.tags,
+      moodTileId: identical(moodTileId, _unset)
+          ? this.moodTileId
+          : moodTileId as String?,
     );
   }
 
@@ -108,10 +118,13 @@ class TimelineEvent {
         if (attachedParking != null)
           'attachedParking': attachedParking!.toJson(),
         if (notes != null) 'notes': notes,
+        if (tags.isNotEmpty) 'tags': tags,
+        if (moodTileId != null) 'moodTileId': moodTileId,
       };
 
   factory TimelineEvent.fromJson(Map<String, dynamic> json) {
     final rawParking = json['attachedParking'];
+    final rawTags = json['tags'];
     return TimelineEvent(
       id: json['id'] as String,
       dayIndex: (json['dayIndex'] as num).toInt(),
@@ -133,6 +146,10 @@ class TimelineEvent {
           ? ParkingCandidate.fromJson(rawParking)
           : null,
       notes: json['notes'] as String?,
+      tags: rawTags is List<dynamic>
+          ? rawTags.map((e) => e.toString()).toList()
+          : const <String>[],
+      moodTileId: json['moodTileId'] as String?,
     );
   }
 

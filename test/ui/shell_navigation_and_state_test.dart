@@ -59,7 +59,7 @@ void main() {
   }
 
   testWidgets(
-      '4-tab NavigationBar switches branches and preserves PlanBStudioScreen draft text',
+      '5-tab NavigationBar switches branches and preserves PlanBStudioScreen draft text',
       (tester) async {
     await pumpShellApp(tester);
 
@@ -67,6 +67,7 @@ void main() {
     expect(find.text('일정'), findsOneWidget);
     expect(find.text('플랜B'), findsOneWidget);
     expect(find.text('예약·고정'), findsOneWidget);
+    expect(find.text('추억'), findsOneWidget);
     expect(find.text('공유·설정'), findsOneWidget);
     expect(find.byTooltip('가져오기'), findsOneWidget);
 
@@ -90,15 +91,95 @@ void main() {
   });
 
   testWidgets(
+      'EventEditorSheet adds new event with custom mood tile & #tags and deletes with Undo',
+      (tester) async {
+    final container = await pumpShellApp(tester);
+
+    // Tap '일정 추가' FAB
+    await tester.tap(find.text('일정 추가'));
+    await tester.pumpAndSettle();
+    expect(find.text('새 일정 추가'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, '우도 땅콩 아이스크림');
+    await tester.pumpAndSettle();
+
+    // Add #tag
+    final tagField = find.widgetWithText(TextField, '#비오는날, #오션뷰 입력 후 추가');
+    await tester.ensureVisible(tagField);
+    await tester.enterText(tagField, '#우도디저트');
+    await tester.tap(find.text('추가').last);
+    await tester.pumpAndSettle();
+    expect(find.text('#우도디저트'), findsOneWidget);
+
+    // Save
+    await tester.tap(find.text('일정 추가').last);
+    await tester.pumpAndSettle();
+
+    final events = container.read(tripControllerProvider).dayEvents;
+    expect(events.any((e) => e.title == '우도 땅콩 아이스크림'), isTrue);
+    final created = events.firstWhere((e) => e.title == '우도 땅콩 아이스크림');
+    expect(created.tags, contains('우도디저트'));
+
+    // Delete & Undo via controller + SnackBar flow verification
+    final deleted = await container
+        .read(tripControllerProvider.notifier)
+        .deleteTimelineEvent(created.id);
+    expect(deleted, isTrue);
+    expect(
+      container
+          .read(tripControllerProvider)
+          .dayEvents
+          .any((e) => e.title == '우도 땅콩 아이스크림'),
+      isFalse,
+    );
+    await container.read(tripControllerProvider.notifier).undoLastDeleteEvent();
+    expect(
+      container
+          .read(tripControllerProvider)
+          .dayEvents
+          .any((e) => e.title == '우도 땅콩 아이스크림'),
+      isTrue,
+    );
+  });
+
+  testWidgets(
+      'MemoriesArchiveScreen searches across Jeju & Gangneung and filters by #tag',
+      (tester) async {
+    final container = await pumpShellApp(tester);
+
+    await tester.tap(find.text('추억'));
+    await tester.pumpAndSettle();
+    expect(find.text('여행 추억 & 검색'), findsOneWidget);
+    expect(container.read(tripControllerProvider).allSavedTrips.length, 2);
+
+    // Filter via search query matching Gangneung archived trip
+    await tester.enterText(find.byType(TextField).first, '강릉');
+    await tester.pumpAndSettle();
+    final filtered = container.read(tripControllerProvider).filteredMemoryEntries;
+    expect(filtered, isNotEmpty);
+    expect(filtered.every((m) => m.tripTitle.contains('강릉')), isTrue);
+
+    // Clear filters & filter by tag
+    container.read(tripControllerProvider.notifier).clearMemoryFilters();
+    await tester.pumpAndSettle();
+    final tags = container.read(tripControllerProvider).allAvailableTags;
+    expect(tags, isNotEmpty);
+    container.read(tripControllerProvider.notifier).toggleMemoryTag(tags.first);
+    await tester.pumpAndSettle();
+    final byTag = container.read(tripControllerProvider).filteredMemoryEntries;
+    expect(byTag, isNotEmpty);
+    expect(byTag.every((m) => m.event.tags.contains(tags.first)), isTrue);
+  });
+
+  testWidgets(
       'Cross-tab Riverpod reactivity syncs theme, offline, and vehicle profile',
       (tester) async {
     final container = await pumpShellApp(tester);
 
-    // Open Tab 3 (공유·설정)
+    // Open Tab 4 (공유·설정)
     await tester.tap(find.text('공유·설정'));
     await tester.pumpAndSettle();
 
-    // Change vehicle profile to SUV·대형·승합
     final settingsScrollable = find.descendant(
       of: find.byType(TripShareSettingsScreen),
       matching: find.byType(Scrollable),
@@ -117,7 +198,6 @@ void main() {
       VehicleSizeClass.suvLarge,
     );
 
-    // Change theme to dark
     final darkBtn = find.text('다크');
     await tester.scrollUntilVisible(
       darkBtn,
@@ -129,7 +209,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(tripControllerProvider).themeMode, ThemeMode.dark);
 
-    // Toggle offline mode
     final onlineSwitch = find.descendant(
       of: find.byType(TripShareSettingsScreen),
       matching: find.byType(Switch),
@@ -174,13 +253,14 @@ void main() {
     expect(find.text('말로 수정하기'), findsNothing);
     expect(find.text('플랜B'), findsNothing);
     expect(find.text('예약·고정'), findsNothing);
+    expect(find.text('추억'), findsNothing);
     expect(find.text('공유·설정'), findsNothing);
   });
 
   for (final mode in <ThemeMode>[ThemeMode.light, ThemeMode.dark]) {
     final modeLabel = mode == ThemeMode.dark ? 'Dark' : 'Light';
     testWidgets(
-        '344x882 @ 1.3x font scale across all 4 shell tabs in $modeLabel has 0 overflows',
+        '344x882 @ 1.3x font scale across all 5 shell tabs in $modeLabel has 0 overflows',
         (tester) async {
       await pumpShellApp(
         tester,
@@ -190,10 +270,14 @@ void main() {
       );
       expect(tester.takeException(), isNull);
 
-      for (final tab in <String>['플랜B', '예약·고정', '공유·설정', '일정']) {
+      for (final tab in <String>['플랜B', '예약·고정', '추억', '공유·설정', '일정']) {
         await tester.tap(find.text(tab));
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'Overflow on $tab ($modeLabel)');
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow on $tab ($modeLabel)',
+        );
       }
     });
   }

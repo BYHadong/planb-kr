@@ -9,7 +9,7 @@ const int _bridgePort = 18923;
 
 const List<String> _screenshotOutputDirs = <String>[
   r'd:\project\plan_b_trip\qa_reports\screenshots',
-  r'C:\Users\BYC-Laptop\.gemini\antigravity\brain\efd82dac-329c-4a82-a8ad-7c25ee913e7f\emulator_screenshots_v3',
+  r'C:\Users\BYC-Laptop\.gemini\antigravity\brain\efd82dac-329c-4a82-a8ad-7c25ee913e7f\emulator_screenshots_v4',
   r'C:\Users\BYC-Laptop\.gemini\antigravity\brain\5b7e1afb-9174-474a-a583-0553a55551cc',
 ];
 
@@ -144,6 +144,7 @@ Future<void> main() async {
               .where((line) =>
                   line.contains('FlutterError') ||
                   line.contains('RenderFlex overflowed') ||
+                  line.contains('Unable to load asset') ||
                   line.contains('FATAL EXCEPTION') ||
                   line.contains('ANR in kr.planb.plan_b_trip'))
               .toList();

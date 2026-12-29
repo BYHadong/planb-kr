@@ -52,6 +52,7 @@ abstract final class DemoTripsData {
           priority: 5,
           source: ReservationSource.gmailCarRental,
           reservationCode: 'SC-JEJU-2026-0412',
+          tags: const <String>['렌터카', '제주공항', '고정예약'],
         ),
         TimelineEvent(
           id: 'jeju_d0_beach',
@@ -66,6 +67,7 @@ abstract final class DemoTripsData {
           isLocked: false,
           isIndoor: false,
           priority: 3,
+          tags: const <String>['바다', '오션뷰', '산책', '야외'],
         ),
         TimelineEvent(
           id: 'jeju_d0_lunch',
@@ -80,6 +82,7 @@ abstract final class DemoTripsData {
           isLocked: false,
           isIndoor: false,
           priority: 4,
+          tags: const <String>['맛집', '해물라면', '점심'],
         ),
         TimelineEvent(
           id: 'jeju_d0_oreum',
@@ -94,6 +97,7 @@ abstract final class DemoTripsData {
           isLocked: false,
           isIndoor: false,
           priority: 2,
+          tags: const <String>['오름', '트레킹', '자연', '야외'],
         ),
         TimelineEvent(
           id: 'jeju_d0_stay',
@@ -110,6 +114,7 @@ abstract final class DemoTripsData {
           priority: 5,
           source: ReservationSource.gmailAccommodation,
           reservationCode: 'JEJU-STAY-2026-0001',
+          tags: const <String>['숙소', '오션뷰', '애월', '고정예약'],
         ),
         TimelineEvent(
           id: 'jeju_d1_walk',
@@ -124,6 +129,7 @@ abstract final class DemoTripsData {
           isLocked: false,
           isIndoor: false,
           priority: 3,
+          tags: const <String>['바다', '오전산책', '포토스팟'],
         ),
         TimelineEvent(
           id: 'jeju_d1_cafe',
@@ -138,6 +144,7 @@ abstract final class DemoTripsData {
           isLocked: false,
           isIndoor: false,
           priority: 3,
+          tags: const <String>['카페', '오션뷰', '디저트', '애월'],
         ),
         TimelineEvent(
           id: 'jeju_d1_lunch',
@@ -152,6 +159,7 @@ abstract final class DemoTripsData {
           isLocked: false,
           isIndoor: false,
           priority: 4,
+          tags: const <String>['맛집', '흑돼지', '바비큐'],
         ),
         TimelineEvent(
           id: 'jeju_d1_view',
@@ -166,6 +174,7 @@ abstract final class DemoTripsData {
           isLocked: false,
           isIndoor: false,
           priority: 2,
+          tags: const <String>['드라이브', '포토스팟', '전망대'],
         ),
         TimelineEvent(
           id: 'jeju_d1_return',
@@ -182,6 +191,7 @@ abstract final class DemoTripsData {
           priority: 5,
           source: ReservationSource.gmailCarRental,
           reservationCode: 'SC-JEJU-2026-0412-RET',
+          tags: const <String>['렌터카', '반납마감', '제주공항', '고정예약'],
         ),
       ],
     );
@@ -213,6 +223,7 @@ abstract final class DemoTripsData {
           isLocked: false,
           isIndoor: false,
           priority: 3,
+          tags: const <String>['바다', '드라이브', '강릉', '산책'],
         ),
         TimelineEvent(
           id: 'gn_d0_lunch',
@@ -227,6 +238,7 @@ abstract final class DemoTripsData {
           isLocked: false,
           isIndoor: false,
           priority: 4,
+          tags: const <String>['맛집', '순두부', '강릉'],
         ),
         TimelineEvent(
           id: 'gn_d0_cafe',
@@ -241,6 +253,7 @@ abstract final class DemoTripsData {
           isLocked: false,
           isIndoor: false,
           priority: 3,
+          tags: const <String>['카페', '오션뷰', '강릉', '디저트'],
         ),
         TimelineEvent(
           id: 'gn_d0_hotel',
@@ -257,6 +270,7 @@ abstract final class DemoTripsData {
           priority: 5,
           source: ReservationSource.gmailAccommodation,
           reservationCode: 'GN-HOTEL-2026-0891',
+          tags: const <String>['숙소', '오션뷰', '강릉', '고정예약'],
         ),
         TimelineEvent(
           id: 'gn_d1_jumunjin',
@@ -271,6 +285,7 @@ abstract final class DemoTripsData {
           isLocked: false,
           isIndoor: false,
           priority: 2,
+          tags: const <String>['바다', '포토스팟', '드라이브'],
         ),
         TimelineEvent(
           id: 'gn_d1_market',
@@ -285,6 +300,7 @@ abstract final class DemoTripsData {
           isLocked: false,
           isIndoor: true,
           priority: 4,
+          tags: const <String>['쇼핑', '전통시장', '실내', '먹거리'],
         ),
         TimelineEvent(
           id: 'gn_d1_return',
@@ -301,10 +317,14 @@ abstract final class DemoTripsData {
           priority: 5,
           source: ReservationSource.gmailCarRental,
           reservationCode: 'GN-CAR-2026-0512',
+          tags: const <String>['렌터카', '반납마감', '고정예약'],
         ),
       ],
     );
   }
+
+  /// Default archived trips seeded on first launch so the `추억` tab has memories.
+  static List<TripPlan> defaultArchivedTrips() => <TripPlan>[gangneungTrip()];
 
   /// Regional `PlaceCandidate` pools (24 total: 14 JEJU + 10 GANGNEUNG).
   static List<PlaceCandidate> placeCandidatesForRegion(String regionCode) {

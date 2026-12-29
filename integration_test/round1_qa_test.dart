@@ -286,7 +286,10 @@ class _SeededController extends TripController {
   final PatchValidationResult validation;
 
   @override
-  Future<void> initialize({TripPlan? fallbackTrip}) async {
+  Future<void> initialize({
+    TripPlan? fallbackTrip,
+    List<TripPlan>? fallbackArchivedTrips,
+  }) async {
     state = state.copyWith(
       activeTrip: activeTrip,
       selectedDayIndex: dayIndex,

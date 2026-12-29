@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/timeline_event.dart';
 import '../../domain/models/trip_plan.dart';
+import '../widgets/mood_tile_image.dart';
 import '../widgets/nav_app_picker_sheet.dart';
 import '../widgets/planb_icons.dart';
 import '../widgets/responsive_center.dart';
@@ -393,10 +394,11 @@ class _ReadOnlyEventCard extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      PlanBCategoryMedallion(
-                        category: event.category,
-                        isLocked: isLocked,
-                        size: 36,
+                      MoodTileImage.forEvent(
+                        event: event,
+                        size: 52,
+                        borderRadius: 12,
+                        showLockSeal: isLocked,
                       ),
                       const SizedBox(width: AppTokens.spaceMd),
                       Expanded(
@@ -422,6 +424,34 @@ class _ReadOnlyEventCard extends StatelessWidget {
                                   fontSize: 12.5,
                                   color: colors.textSecondary,
                                 ),
+                              ),
+                            ],
+                            if (event.tags.isNotEmpty) ...[
+                              const SizedBox(height: 5),
+                              Wrap(
+                                spacing: 4,
+                                runSpacing: 4,
+                                children: [
+                                  for (final tag in event.tags.take(3))
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: colors.surfaceMuted,
+                                        borderRadius: BorderRadius.circular(5),
+                                      ),
+                                      child: Text(
+                                        '#$tag',
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: colors.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ],
                           ],

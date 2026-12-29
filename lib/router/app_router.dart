@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/routes/app_routes.dart';
 import '../ui/import_lock/import_lock_screen.dart';
+import '../ui/memories/memories_archive_screen.dart';
 import '../ui/patch_review/patch_review_screen.dart';
 import '../ui/plan_b/plan_b_studio_screen.dart';
 import '../ui/settings/trip_share_settings_screen.dart';
@@ -19,7 +20,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// Builds the application [GoRouter] with a 4-tab [StatefulShellRoute]
+/// Builds the application [GoRouter] with a 5-tab [StatefulShellRoute]
 /// and full-screen root routes for `/patch-review` and `/share`.
 GoRouter createAppRouter({String initialLocation = AppRoutes.home}) {
   final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -78,6 +79,14 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.home}) {
               GoRoute(
                 path: AppRoutes.importLock,
                 builder: (context, state) => const ImportLockScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: AppRoutes.memories,
+                builder: (context, state) => const MemoriesArchiveScreen(),
               ),
             ],
           ),

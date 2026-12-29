@@ -5,26 +5,34 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/timeline_event.dart';
+import 'mood_tile_image.dart';
 import 'planb_icons.dart';
 
-/// Airy leisure-travel timeline card with soft tonal `>=54dp` action pills.
-///
-/// Uses a subtle `3px` left indicator rail:
-/// - `LOCK`: Calm pearl surface with slate-indigo (light) / warm amber (dark).
-/// - `FLEX`: Pure white plaque with friendly Travel Azure indicator.
+/// Airy leisure-travel timeline card featuring an offline mood-tile hero
+/// thumbnail, tappable `#tag` pills, CRUD menu, and soft tonal `>=54dp` actions.
 class TimelineEventCard extends StatelessWidget {
   const TimelineEventCard({
     super.key,
     required this.event,
+    this.isRainyContext = false,
     this.onNavigate,
     this.onOpenParking,
     this.onQuickReplace,
+    this.onEdit,
+    this.onDelete,
+    this.onToggleLock,
+    this.onTagTap,
   });
 
   final TimelineEvent event;
+  final bool isRainyContext;
   final VoidCallback? onNavigate;
   final VoidCallback? onOpenParking;
   final VoidCallback? onQuickReplace;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  final VoidCallback? onToggleLock;
+  final ValueChanged<String>? onTagTap;
 
   @override
   Widget build(BuildContext context) {
@@ -37,12 +45,14 @@ class TimelineEventCard extends StatelessWidget {
     final timeRange =
         '${_formatTime(event.startTime)} – ${_formatTime(event.endTime)}';
 
-    final navBg = isLocked
-        ? colors.surfaceMuted
-        : colors.flexBg;
+    final navBg = isLocked ? colors.surfaceMuted : colors.flexBg;
     final navFg = isLocked
         ? (isDark ? const Color(0xFFE2E8F0) : const Color(0xFF334155))
         : colors.primary;
+
+    final hasMenu = onEdit != null || onToggleLock != null || onDelete != null;
+    final visibleTags = event.tags.take(3).toList();
+    final extraTagCount = event.tags.length - visibleTags.length;
 
     final cardBody = Material(
       color: cardBg,
@@ -59,7 +69,7 @@ class TimelineEventCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(left: 3),
             child: InkWell(
-              onTap: !isLocked ? onQuickReplace : null,
+              onTap: onEdit ?? (!isLocked ? onQuickReplace : null),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppTokens.spaceLg - 1,
@@ -70,54 +80,127 @@ class TimelineEventCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    // Top metadata row: subtle tag + tabular time + single chip
-                    Wrap(
-                      spacing: AppTokens.spaceSm,
-                      runSpacing: 5,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    // Top metadata row: subtle tag + tabular time + menu
+                    Row(
                       children: <Widget>[
-                        _TypeBadge(isLocked: isLocked),
-                        Text(
-                          timeRange,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                            color: colors.textPrimary,
-                            fontFeatures: AppTokens.tabularFigures,
-                            letterSpacing: -0.2,
+                        Expanded(
+                          child: Wrap(
+                            spacing: AppTokens.spaceSm,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: <Widget>[
+                              _TypeBadge(isLocked: isLocked),
+                              Text(
+                                timeRange,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: colors.textPrimary,
+                                  fontFeatures: AppTokens.tabularFigures,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                              if (isLocked)
+                                _MiniTag(
+                                  icon: Icons.mail_outline_rounded,
+                                  label: _sourceDisplayLabel(event.source),
+                                  bgColor: colors.lockSealBg,
+                                  fgColor: colors.lockSealFg,
+                                )
+                              else
+                                _MiniTag(
+                                  icon: event.isIndoor
+                                      ? Icons.roofing_rounded
+                                      : Icons.wb_sunny_outlined,
+                                  label: event.isIndoor ? '실내' : '야외',
+                                  bgColor: event.isIndoor
+                                      ? colors.rainBg
+                                      : colors.marginSafeBg,
+                                  fgColor: event.isIndoor
+                                      ? colors.rainAccent
+                                      : colors.marginSafe,
+                                ),
+                            ],
                           ),
                         ),
-                        if (isLocked)
-                          _MiniTag(
-                            icon: Icons.mail_outline_rounded,
-                            label: _sourceDisplayLabel(event.source),
-                            bgColor: colors.lockSealBg,
-                            fgColor: colors.lockSealFg,
-                          )
-                        else
-                          _MiniTag(
-                            icon: event.isIndoor
-                                ? Icons.roofing_rounded
-                                : Icons.wb_sunny_outlined,
-                            label: event.isIndoor ? '실내' : '야외',
-                            bgColor: event.isIndoor
-                                ? colors.rainBg
-                                : colors.marginSafeBg,
-                            fgColor: event.isIndoor
-                                ? colors.rainAccent
-                                : colors.marginSafe,
+                        if (hasMenu)
+                          PopupMenuButton<String>(
+                            tooltip: '일정 메뉴',
+                            padding: EdgeInsets.zero,
+                            icon: Icon(
+                              Icons.more_horiz_rounded,
+                              size: 20,
+                              color: colors.textMuted,
+                            ),
+                            onSelected: (value) {
+                              if (value == 'edit') onEdit?.call();
+                              if (value == 'lock') onToggleLock?.call();
+                              if (value == 'delete') onDelete?.call();
+                            },
+                            itemBuilder: (_) => <PopupMenuEntry<String>>[
+                              if (onEdit != null)
+                                const PopupMenuItem<String>(
+                                  value: 'edit',
+                                  child: Row(
+                                    children: <Widget>[
+                                      Icon(Icons.edit_outlined, size: 18),
+                                      SizedBox(width: 8),
+                                      Text('일정 수정'),
+                                    ],
+                                  ),
+                                ),
+                              if (onToggleLock != null)
+                                PopupMenuItem<String>(
+                                  value: 'lock',
+                                  child: Row(
+                                    children: <Widget>[
+                                      Icon(
+                                        isLocked
+                                            ? Icons.lock_open_rounded
+                                            : Icons.lock_outline_rounded,
+                                        size: 18,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(isLocked ? 'LOCK 해제' : 'LOCK 고정'),
+                                    ],
+                                  ),
+                                ),
+                              if (onDelete != null)
+                                PopupMenuItem<String>(
+                                  value: 'delete',
+                                  child: Row(
+                                    children: <Widget>[
+                                      Icon(
+                                        Icons.delete_outline_rounded,
+                                        size: 18,
+                                        color: colors.marginCritical,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        '일정 삭제',
+                                        style: TextStyle(
+                                          color: colors.marginCritical,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
                           ),
                       ],
                     ),
                     const SizedBox(height: AppTokens.spaceMd),
-                    // Main content row with bespoke vector medallion
+                    // Hero mood-tile illustration + title/subtitle
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        PlanBCategoryMedallion(
-                          category: event.category,
-                          isLocked: isLocked,
-                          size: 42,
+                        MoodTileImage.forEvent(
+                          event: event,
+                          isRainyContext: isRainyContext,
+                          size: 68,
+                          borderRadius: 14,
+                          showLockSeal: isLocked,
+                          showRainBadge: isRainyContext && event.isIndoor,
                         ),
                         const SizedBox(width: AppTokens.spaceMd),
                         Expanded(
@@ -127,7 +210,7 @@ class TimelineEventCard extends StatelessWidget {
                               Text(
                                 event.title,
                                 style: TextStyle(
-                                  fontSize: 17,
+                                  fontSize: 16.5,
                                   fontWeight: FontWeight.w800,
                                   color: colors.textPrimary,
                                   letterSpacing: -0.35,
@@ -141,10 +224,34 @@ class TimelineEventCard extends StatelessWidget {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 13.5,
+                                    fontSize: 13,
                                     color: colors.textSecondary,
                                     height: 1.3,
                                   ),
+                                ),
+                              ],
+                              if (event.address.isNotEmpty) ...<Widget>[
+                                const SizedBox(height: 5),
+                                Row(
+                                  children: <Widget>[
+                                    Icon(
+                                      Icons.place_outlined,
+                                      size: 13.5,
+                                      color: colors.textMuted,
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Expanded(
+                                      child: Text(
+                                        event.address,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: colors.textMuted,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ],
@@ -152,8 +259,8 @@ class TimelineEventCard extends StatelessWidget {
                         ),
                         if (!isLocked && onQuickReplace != null)
                           SizedBox(
-                            width: 36,
-                            height: 36,
+                            width: 34,
+                            height: 34,
                             child: IconButton(
                               onPressed: onQuickReplace,
                               padding: EdgeInsets.zero,
@@ -166,34 +273,65 @@ class TimelineEventCard extends StatelessWidget {
                               ),
                               icon: Icon(
                                 Icons.swap_horiz_rounded,
-                                size: 19,
+                                size: 18,
                                 color: colors.textSecondary,
                               ),
                             ),
                           ),
                       ],
                     ),
-                    if (event.address.isNotEmpty) ...<Widget>[
+                    // Compact tappable #tag pills
+                    if (visibleTags.isNotEmpty) ...<Widget>[
                       const SizedBox(height: AppTokens.spaceSm + 2),
-                      Row(
+                      Wrap(
+                        spacing: 5,
+                        runSpacing: 4,
                         children: <Widget>[
-                          Icon(
-                            Icons.place_outlined,
-                            size: 15,
-                            color: colors.textMuted,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              event.address,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: colors.textMuted,
+                          for (final tag in visibleTags)
+                            InkWell(
+                              onTap: onTagTap != null
+                                  ? () => onTagTap!(tag)
+                                  : null,
+                              borderRadius: BorderRadius.circular(6),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colors.surfaceMuted,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  '#$tag',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.primary,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
+                          if (extraTagCount > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.surfaceMuted,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '+$extraTagCount',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.textMuted,
+                                  fontFeatures: AppTokens.tabularFigures,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ],
@@ -444,8 +582,7 @@ class _TypeBadge extends StatelessWidget {
     final bg = isLocked ? colors.surfaceMuted : colors.flexBg;
     final fg = isLocked ? colors.lockBadge : colors.primary;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final effectiveFg =
-        isLocked && isDark ? const Color(0xFFFDE68A) : fg;
+    final effectiveFg = isLocked && isDark ? const Color(0xFFFDE68A) : fg;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),

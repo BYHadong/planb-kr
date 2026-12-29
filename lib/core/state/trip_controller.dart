@@ -13,6 +13,7 @@ import '../../domain/models/trip_plan.dart';
 import '../../domain/repositories/service_contracts.dart';
 import '../../domain/services/candidate_pre_filter.dart';
 import '../../domain/services/korean_prompt_intent.dart';
+import '../../domain/services/mood_tile_catalog.dart';
 import '../../domain/services/patch_applier.dart';
 import '../../domain/validators/patch_schema_validator.dart';
 import '../../domain/validators/timeline_patch_validator.dart';
@@ -104,8 +105,11 @@ class TripController extends Notifier<TripState> {
   ShareSnapshotCodecService get _shareCodec =>
       ref.read(shareSnapshotCodecServiceProvider);
 
-  /// Loads persisted trip/undo snapshot (or saves [fallbackTrip]) and refreshes weather.
-  Future<void> initialize({TripPlan? fallbackTrip}) async {
+  /// Loads persisted trip/archives/undo snapshot (or saves fallbacks) and refreshes weather.
+  Future<void> initialize({
+    TripPlan? fallbackTrip,
+    List<TripPlan>? fallbackArchivedTrips,
+  }) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       var trip = await _storageService.loadActiveTrip();
@@ -113,11 +117,23 @@ class TripController extends Notifier<TripState> {
         trip = fallbackTrip;
         await _storageService.saveActiveTrip(trip);
       }
+      var archives = await _storageService.loadArchivedTrips();
+      if (archives.isEmpty &&
+          fallbackArchivedTrips != null &&
+          fallbackArchivedTrips.isNotEmpty) {
+        archives = fallbackArchivedTrips
+            .where((t) => trip == null || t.tripId != trip.tripId)
+            .toList();
+        if (archives.isNotEmpty) {
+          await _storageService.saveArchivedTrips(archives);
+        }
+      }
       final undo = await _storageService.loadUndoSnapshot();
       final pendingItems = await _syncService.getPendingItems();
 
       state = state.copyWith(
         activeTrip: trip,
+        archivedTrips: archives,
         undoSnapshot: undo,
         selectedDayIndex: 0,
         pendingSyncCount: pendingItems.length,
@@ -740,6 +756,329 @@ class TripController extends Notifier<TripState> {
 
   void clearMessages() {
     state = state.copyWith(statusMessage: null, errorMessage: null);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Full Event, Draft, Multi-Trip Archive CRUD & Memory Search
+  // ---------------------------------------------------------------------------
+
+  Future<void> addTimelineEvent(TimelineEvent event) async {
+    final trip = state.activeTrip;
+    if (trip == null) return;
+
+    final clampedDay = event.dayIndex.clamp(0, trip.totalDays - 1);
+    final sanitized = event.copyWith(
+      dayIndex: clampedDay,
+      tags: MoodTileCatalog.sanitizeTags(event.tags),
+    );
+    final updatedEvents = <TimelineEvent>[...trip.events, sanitized]
+      ..sort(_compareEvents);
+    final updatedTrip = trip.copyWith(
+      events: updatedEvents,
+      updatedAt: DateTime.now(),
+    );
+
+    await _storageService.saveUndoSnapshot(trip);
+    await _storageService.saveActiveTrip(updatedTrip);
+
+    state = state.copyWith(
+      activeTrip: updatedTrip,
+      undoSnapshot: trip,
+      statusMessage: '"${sanitized.title}" 일정을 추가했습니다.',
+      errorMessage: null,
+    );
+  }
+
+  Future<void> updateTimelineEvent(TimelineEvent event) async {
+    final trip = state.activeTrip;
+    if (trip == null) return;
+    if (!trip.events.any((e) => e.id == event.id)) return;
+
+    final clampedDay = event.dayIndex.clamp(0, trip.totalDays - 1);
+    final sanitized = event.copyWith(
+      dayIndex: clampedDay,
+      tags: MoodTileCatalog.sanitizeTags(event.tags),
+    );
+    final updatedEvents = trip.events
+        .map((e) => e.id == sanitized.id ? sanitized : e)
+        .toList()
+      ..sort(_compareEvents);
+    final updatedTrip = trip.copyWith(
+      events: updatedEvents,
+      updatedAt: DateTime.now(),
+    );
+
+    await _storageService.saveUndoSnapshot(trip);
+    await _storageService.saveActiveTrip(updatedTrip);
+
+    state = state.copyWith(
+      activeTrip: updatedTrip,
+      undoSnapshot: trip,
+      statusMessage: '"${sanitized.title}" 일정을 수정했습니다.',
+      errorMessage: null,
+    );
+  }
+
+  Future<bool> deleteTimelineEvent(String eventId) async {
+    final trip = state.activeTrip;
+    if (trip == null) return false;
+    final idx = trip.events.indexWhere((e) => e.id == eventId);
+    if (idx == -1) return false;
+
+    final removed = trip.events[idx];
+    final updatedEvents = List<TimelineEvent>.from(trip.events)..removeAt(idx);
+    final updatedTrip = trip.copyWith(
+      events: updatedEvents,
+      updatedAt: DateTime.now(),
+    );
+
+    await _storageService.saveUndoSnapshot(trip);
+    await _storageService.saveActiveTrip(updatedTrip);
+
+    state = state.copyWith(
+      activeTrip: updatedTrip,
+      undoSnapshot: trip,
+      lastDeletedEvent: removed,
+      statusMessage: '"${removed.title}" 일정을 삭제했습니다.',
+      errorMessage: null,
+    );
+    return true;
+  }
+
+  Future<void> undoLastDeleteEvent() async {
+    final deleted = state.lastDeletedEvent;
+    final snapshot = state.undoSnapshot;
+    if (deleted != null && snapshot != null) {
+      await _storageService.saveActiveTrip(snapshot);
+      await _storageService.saveUndoSnapshot(null);
+      state = state.copyWith(
+        activeTrip: snapshot,
+        undoSnapshot: null,
+        lastDeletedEvent: null,
+        statusMessage: '"${deleted.title}" 일정을 복원했습니다.',
+        errorMessage: null,
+      );
+      return;
+    }
+    await undoLastPatch();
+  }
+
+  Future<void> toggleEventLock(String eventId) async {
+    final trip = state.activeTrip;
+    if (trip == null) return;
+    final idx = trip.events.indexWhere((e) => e.id == eventId);
+    if (idx == -1) return;
+
+    final current = trip.events[idx];
+    final toggled = current.copyWith(isLocked: !current.isLocked);
+    final updatedEvents = List<TimelineEvent>.from(trip.events);
+    updatedEvents[idx] = toggled;
+    final updatedTrip = trip.copyWith(
+      events: updatedEvents,
+      updatedAt: DateTime.now(),
+    );
+
+    await _storageService.saveUndoSnapshot(trip);
+    await _storageService.saveActiveTrip(updatedTrip);
+
+    state = state.copyWith(
+      activeTrip: updatedTrip,
+      undoSnapshot: trip,
+      statusMessage: toggled.isLocked
+          ? '"${toggled.title}"을(를) LOCK으로 고정했습니다.'
+          : '"${toggled.title}"의 LOCK을 해제했습니다.',
+      errorMessage: null,
+    );
+  }
+
+  void updateReservationDraft(ReservationDraft draft) {
+    final sanitized = draft.copyWith(
+      tags: MoodTileCatalog.sanitizeTags(draft.tags),
+    );
+    final updated = state.reservationDrafts
+        .map((d) => d.id == sanitized.id ? sanitized : d)
+        .toList();
+    state = state.copyWith(reservationDrafts: updated);
+  }
+
+  void deleteReservationDraft(String draftId) {
+    final updated =
+        state.reservationDrafts.where((d) => d.id != draftId).toList();
+    state = state.copyWith(reservationDrafts: updated);
+  }
+
+  /// Creates a new trip and archives the current active trip so nothing is lost.
+  Future<TripPlan> createNewTrip({
+    required String title,
+    required String regionCode,
+    required DateTime startDate,
+    required int totalDays,
+    VehicleSizeClass vehicleClass = VehicleSizeClass.sedan,
+    double searchRadiusKm = 8.0,
+  }) async {
+    final now = DateTime.now();
+    final safeTitle = title.trim().isEmpty ? '새 여행 일정' : title.trim();
+    final safeDays = totalDays.clamp(1, 30);
+    final newTrip = TripPlan(
+      tripId: 'trip_${now.microsecondsSinceEpoch}',
+      title: safeTitle,
+      regionCode: regionCode.trim().isEmpty ? 'JEJU' : regionCode.trim(),
+      startDate: DateTime(startDate.year, startDate.month, startDate.day),
+      totalDays: safeDays,
+      vehicleClass: vehicleClass,
+      searchRadiusKm: searchRadiusKm.clamp(1.0, 50.0),
+      events: const <TimelineEvent>[],
+      updatedAt: now,
+    );
+
+    final nextArchives = List<TripPlan>.from(state.archivedTrips);
+    final prevActive = state.activeTrip;
+    if (prevActive != null &&
+        !nextArchives.any((t) => t.tripId == prevActive.tripId)) {
+      nextArchives.insert(0, prevActive);
+    }
+
+    await _storageService.saveArchivedTrips(nextArchives);
+    await _storageService.saveActiveTrip(newTrip);
+    await _storageService.saveUndoSnapshot(null);
+
+    state = state.copyWith(
+      activeTrip: newTrip,
+      archivedTrips: nextArchives,
+      undoSnapshot: null,
+      lastDeletedEvent: null,
+      selectedDayIndex: 0,
+      pendingPatch: null,
+      pendingValidation: null,
+      reservationDrafts: const <ReservationDraft>[],
+      nearbyParkings: const <ParkingCandidate>[],
+      inferencePhase: InferencePhase.idle,
+      statusMessage: '"$safeTitle" 새 여행을 만들었습니다.',
+      errorMessage: null,
+    );
+    await refreshWeather();
+    return newTrip;
+  }
+
+  Future<void> updateActiveTripMetadata({
+    String? title,
+    String? regionCode,
+    DateTime? startDate,
+    int? totalDays,
+    VehicleSizeClass? vehicleClass,
+    double? searchRadiusKm,
+  }) async {
+    final trip = state.activeTrip;
+    if (trip == null) return;
+
+    final nextDays = (totalDays ?? trip.totalDays).clamp(1, 30);
+    final clampedDayIndex = state.selectedDayIndex.clamp(0, nextDays - 1);
+    final updated = trip.copyWith(
+      title: title != null && title.trim().isNotEmpty
+          ? title.trim()
+          : trip.title,
+      regionCode: regionCode != null && regionCode.trim().isNotEmpty
+          ? regionCode.trim()
+          : trip.regionCode,
+      startDate: startDate != null
+          ? DateTime(startDate.year, startDate.month, startDate.day)
+          : trip.startDate,
+      totalDays: nextDays,
+      vehicleClass: vehicleClass ?? trip.vehicleClass,
+      searchRadiusKm:
+          (searchRadiusKm ?? trip.searchRadiusKm).clamp(1.0, 50.0),
+      updatedAt: DateTime.now(),
+    );
+
+    await _storageService.saveActiveTrip(updated);
+    state = state.copyWith(
+      activeTrip: updated,
+      selectedDayIndex: clampedDayIndex,
+      statusMessage: '여행 정보를 수정했습니다.',
+      errorMessage: null,
+    );
+    if (regionCode != null && regionCode != trip.regionCode) {
+      await refreshWeather();
+    }
+  }
+
+  /// Swaps the current active trip into [archivedTrips] and activates [tripId].
+  Future<bool> activateArchivedTrip(String tripId) async {
+    final idx = state.archivedTrips.indexWhere((t) => t.tripId == tripId);
+    if (idx == -1) return false;
+
+    final target = state.archivedTrips[idx];
+    final nextArchives = List<TripPlan>.from(state.archivedTrips)
+      ..removeAt(idx);
+    final prevActive = state.activeTrip;
+    if (prevActive != null &&
+        prevActive.tripId != target.tripId &&
+        !nextArchives.any((t) => t.tripId == prevActive.tripId)) {
+      nextArchives.insert(0, prevActive);
+    }
+
+    await _storageService.saveArchivedTrips(nextArchives);
+    await _storageService.saveActiveTrip(target);
+    await _storageService.saveUndoSnapshot(null);
+
+    state = state.copyWith(
+      activeTrip: target,
+      archivedTrips: nextArchives,
+      undoSnapshot: null,
+      lastDeletedEvent: null,
+      selectedDayIndex: 0,
+      pendingPatch: null,
+      pendingValidation: null,
+      reservationDrafts: const <ReservationDraft>[],
+      nearbyParkings: const <ParkingCandidate>[],
+      inferencePhase: InferencePhase.idle,
+      statusMessage: '"${target.title}" 일정을 열었습니다.',
+      errorMessage: null,
+    );
+    await refreshWeather();
+    return true;
+  }
+
+  Future<bool> deleteArchivedTrip(String tripId) async {
+    final exists = state.archivedTrips.any((t) => t.tripId == tripId);
+    if (!exists) return false;
+
+    final nextArchives =
+        state.archivedTrips.where((t) => t.tripId != tripId).toList();
+    await _storageService.saveArchivedTrips(nextArchives);
+    state = state.copyWith(
+      archivedTrips: nextArchives,
+      statusMessage: '보관된 여행 일정을 삭제했습니다.',
+      errorMessage: null,
+    );
+    return true;
+  }
+
+  void setMemorySearchQuery(String query) {
+    state = state.copyWith(memorySearchQuery: query);
+  }
+
+  void toggleMemoryTag(String tag) {
+    final cleaned = tag.trim();
+    if (cleaned.isEmpty) return;
+    final next = Set<String>.from(state.selectedMemoryTags);
+    if (!next.add(cleaned)) {
+      next.remove(cleaned);
+    }
+    state = state.copyWith(selectedMemoryTags: next);
+  }
+
+  void clearMemoryFilters() {
+    state = state.copyWith(
+      memorySearchQuery: '',
+      selectedMemoryTags: const <String>{},
+    );
+  }
+
+  static int _compareEvents(TimelineEvent a, TimelineEvent b) {
+    final dayCmp = a.dayIndex.compareTo(b.dayIndex);
+    if (dayCmp != 0) return dayCmp;
+    return a.startTime.compareTo(b.startTime);
   }
 
   Future<void> _enqueueSyncTask(
