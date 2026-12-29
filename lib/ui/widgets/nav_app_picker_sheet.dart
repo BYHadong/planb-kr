@@ -25,6 +25,7 @@ class NavAppPickerSheet extends StatelessWidget {
     final colors = AppColors.of(context);
     return showModalBottomSheet<NavAppType>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: colors.surface,
       constraints: const BoxConstraints(maxWidth: 760),

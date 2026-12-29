@@ -31,6 +31,7 @@ class ParkingAlternativesSheet extends ConsumerStatefulWidget {
     final colors = AppColors.of(context);
     return showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: colors.surface,
       constraints: const BoxConstraints(maxWidth: 760),
