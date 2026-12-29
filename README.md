@@ -12,8 +12,8 @@
   <p>
     <img src="https://img.shields.io/badge/Flutter-3.50%2B-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter 3.50+" />
     <img src="https://img.shields.io/badge/Dart-3.14%2B-0175C2?style=flat-square&logo=dart&logoColor=white" alt="Dart 3.14+" />
-    <img src="https://img.shields.io/badge/Tests-70%2F70%20passed-047857?style=flat-square" alt="Tests 70/70 passed" />
-    <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-1252BA?style=flat-square" alt="License: MIT" /></a>
+    <img src="https://img.shields.io/badge/Tests-75%2F75%20passed-16a34a?style=flat-square" alt="Tests 75/75 passed" />
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-2563EB?style=flat-square" alt="License: MIT" /></a>
     <img src="https://img.shields.io/badge/Platforms-Android%20%C2%B7%20iOS%20%C2%B7%20Web%20%C2%B7%20Windows-1E293B?style=flat-square" alt="Platforms" />
   </p>
 
@@ -34,19 +34,38 @@
 
 ## 미리보기
 
-실제 Android 15 에뮬레이터(`Byc_device`, Round 3 디자인 개편 이후)에서 캡처한 라이브 화면입니다.
+실제 Android 15 에뮬레이터(`Byc_device`, Round 5 수렴 완료 — 4탭 `StatefulShellRoute.indexedStack` 및 Travel Azure 개편 이후)에서 캡처한 12종의 라이브 화면입니다.
 
-### 라이트 모드 vs. 야간 운전 다크 모드 (`ccNC`)
+### 라이트 모드 vs. 트와일라잇 다크 모드 (4탭 하단 내비게이션)
 
 <table>
   <tr>
     <td align="center" width="50%">
       <img src="./assets/screenshots/home-light.png" alt="오늘 타임라인 라이트 모드" /><br/>
-      <sub><b>오늘 타임라인 — Light Mode</b> (Expressway Cobalt + Slate/Amber LOCK)</sub>
+      <sub><b>일정 탭 — Light Mode</b> (Travel Azure + 4탭 NavigationBar)</sub>
     </td>
     <td align="center" width="50%">
       <img src="./assets/screenshots/home-dark.png" alt="오늘 타임라인 다크 모드" /><br/>
-      <sub><b>오늘 타임라인 — Dark Mode</b> (ccNC Obsidian + 오프라인/Undo 배너)</sub>
+      <sub><b>일정 탭 — Dark Mode</b> (Twilight + 미확정 예약 뱃지)</sub>
+    </td>
+  </tr>
+</table>
+
+### 4탭 메인 셸 (`플랜B` · `예약·고정` · `공유·설정`)
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="./assets/screenshots/plan-b-tab.png" alt="플랜B 도우미 탭" /><br/>
+      <sub><b>플랜B 탭 (<code>/plan-b</code>)</b><br/>2×2 상황 카드 · 자연어 초안 작성</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/screenshots/import-lock.png" alt="예약 가져오기 및 고정 탭" /><br/>
+      <sub><b>예약·고정 탭 (<code>/import</code>)</b><br/>읽기 전용 Gmail 파싱 · 배지 카운트</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/screenshots/share-settings-tab.png" alt="공유 및 설정 탭" /><br/>
+      <sub><b>공유·설정 탭 (<code>/trip-hub</code>)</b><br/>공유 링크 · 여행/차량 · 테마/동기화</sub>
     </td>
   </tr>
 </table>
@@ -57,34 +76,30 @@
   <tr>
     <td align="center" width="33%">
       <img src="./assets/screenshots/trigger-sheet.png" alt="자연어 및 변수 리스케줄 바텀시트" /><br/>
-      <sub><b>자연어 &amp; 변수 리스케줄 시트</b><br/>원터치 칩·차종/반경 요약·음성/텍스트 입력</sub>
+      <sub><b>자연어 &amp; 변수 리스케줄 시트</b><br/>루트 모달 오버레이 · 차종/반경 요약</sub>
     </td>
     <td align="center" width="33%">
       <img src="./assets/screenshots/patch-review.png" alt="패치 미리보기 화면" /><br/>
-      <sub><b>패치 미리보기 (REPLACE)</b><br/>실내 대체 장소 Diff·영업/거리 뱃지</sub>
+      <sub><b>패치 미리보기 (<code>/patch-review</code>)</b><br/>하단 탭 없는 풀스크린 Diff 검토</sub>
     </td>
     <td align="center" width="33%">
       <img src="./assets/screenshots/deadline-warning.png" alt="LOCK 반납 마감 초과 경고 화면" /><br/>
-      <sub><b>LOCK 마감 초과 경고</b><br/><code>스킵</code> / <code>마감 연장 확인</code> 선택 보호</sub>
+      <sub><b>LOCK 마감 초과 경고</b><br/><code>스킵</code> / <code>마감 연장 확인</code> 보호</sub>
     </td>
   </tr>
 </table>
 
-### 주차 대안 · 내비게이션 · 예약 메일 파싱
+### 주차 대안 · 내비게이션 선택 (`useRootNavigator: true`)
 
 <table>
   <tr>
-    <td align="center" width="33%">
-      <img src="./assets/screenshots/parking-sheet.png" alt="근처 주차장 후보 시트" /><br/>
-      <sub><b>근처 주차장 후보 시트</b><br/>공영/유료·도보 거리·실시간 만차 미보장 안내</sub>
+    <td align="center" width="50%">
+      <img src="./assets/screenshots/parking-sheet.png" alt="근처 주차장 후보 시트" width="62%" /><br/>
+      <sub><b>근처 주차장 후보 시트</b><br/>하단 탭 위 깔끔한 오버레이 · 실시간 만차 미보장 안내</sub>
     </td>
-    <td align="center" width="33%">
-      <img src="./assets/screenshots/nav-picker.png" alt="내비게이션 앱 선택 시트" /><br/>
+    <td align="center" width="50%">
+      <img src="./assets/screenshots/nav-picker.png" alt="내비게이션 앱 선택 시트" width="62%" /><br/>
       <sub><b>내비게이션 앱 선택</b><br/>카카오내비 · 티맵 · 네이버지도 커스텀 벡터</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="./assets/screenshots/import-lock.png" alt="예약 가져오기 및 플랜 A 설정" /><br/>
-      <sub><b>예약 가져오기 &amp; LOCK 설정</b><br/>읽기 전용 Gmail 파싱·중복 감지·LOCK 확정</sub>
     </td>
   </tr>
 </table>
@@ -95,11 +110,11 @@
   <tr>
     <td align="center" width="50%">
       <img src="./assets/screenshots/shared-readonly.png" alt="읽기 전용 공유 스냅샷 뷰" width="62%" /><br/>
-      <sub><b>읽기 전용 스냅샷 뷰</b><br/>편집 컨트롤 숨김 · 1인 편집 원칙 반영</sub>
+      <sub><b>읽기 전용 스냅샷 (<code>/share</code>)</b><br/>하단 탭·편집 버튼 숨김 · 1인 편집 원칙</sub>
     </td>
     <td align="center" width="50%">
       <img src="./assets/screenshots/foldable-cover.png" alt="폴더블 커버 화면 반응형 레이아웃" width="62%" /><br/>
-      <sub><b>폴더블 커버 (344×882dp @ 1.3x)</b><br/>오버플로 0건 · 큰 글꼴 가독성 유지</sub>
+      <sub><b>폴더블 커버 (344×882dp @ 1.3x)</b><br/>4탭 라벨 한 줄 유지 · 오버플로 0건</sub>
     </td>
   </tr>
 </table>
@@ -130,46 +145,49 @@
 ## 핵심 차별점
 
 - **결정론적 `JSON Patch` 검증 게이트 & `LOCK` 불변성:** LLM 원문 응답을 절대 신뢰하지 않습니다. 모든 패치는 `PatchSchemaValidator`(허용 op·타입·후보 ID 존재 여부)와 `TimelinePatchValidator`(`isLocked == true` 보호·연쇄 이동 시간·시간 역전·반납 마감 초과 검사)를 모두 통과해야만 미리보기 화면에 노출됩니다.
+- **상태 보존 4탭 하단 내비게이션 (`StatefulShellRoute.indexedStack`):** `일정`, `플랜B`, `예약·고정`, `공유·설정` 탭 간 이동 시 스크롤 위치와 작성 중인 자연어 초안이 유지되며, `/patch-review`와 `/share?data=...`는 루트 풀스크린 라우트로 하단 탭 없이 집중 뷰를 제공합니다.
 - **제약 풀 선(先)필터링 (Pre-Filtering):** 영업 여부, 실내/야외 조건, 차량 크기, 탐색 반경, 다음 `LOCK` 일정의 `반납 마감 여유`를 통과한 후보만 모델에 전달해 환각 후보 생성을 차단합니다.
-- **Korean Mobility Cockpit UI & 야간 운전 다크 모드:** 국내 고속도로 표지판에서 착안한 **Expressway Cobalt(`#1252BA`)**와 **Slate/Amber `LOCK` 씰**, 야간 주행 시 눈부심을 줄이는 **`ccNC` Obsidian(`#0A0E17`)** 다크 모드, 숫자 흔들림을 막는 `tabularFigures`, 모바일 최소 **`54dp` 터치 타깃**을 적용했습니다.
-- **커스텀 `CustomPainter` 벡터 아이콘 시스템:** 브랜드 심볼과 국내 내비게이션 3사 마크, 일정/날씨/상태 아이콘을 해상도 독립적인 `CustomPainter` 벡터(`lib/ui/widgets/planb_icons.dart`)로 직접 그려 일관된 시각 밀도를 유지합니다.
-- **온디바이스 프라이버시 & 오프라인 안전성:** 원문 Gmail 본문을 외부로 전송하지 않으며, 오프라인 중 적용된 변경사항은 `pending_push` 지수 백오프 큐(`대기 중` / `스냅샷 미최신` 뱃지)에 안전하게 적재됩니다.
+- **여유로운 Travel Azure 레저 여행 UI:** 밝은 클라우드 캔버스(`#F7F8FA`)와 **Travel Azure(`#2563EB`)**, 부드러운 톤 버튼, `3px` 슬레이트/앰버 `LOCK` 레일, 트와일라잇 다크 모드(`#0F141F` / `#60A5FA`), `tabularFigures`, 모바일 최소 **`54dp` 터치 타깃**을 적용했습니다.
+- **커스텀 `CustomPainter` 벡터 & 온디바이스 프라이버시:** 브랜드 심볼·내비 3사 마크·날씨/일정 아이콘을 `CustomPainter`(`lib/ui/widgets/planb_icons.dart`)로 직접 그리며, 원문 Gmail 본문은 서버로 전송하지 않고 오프라인 변경사항은 `pending_push` 지수 백오프 큐(`대기 중` / `스냅샷 미최신`)에 안전하게 적재됩니다.
 
 ---
 
 ## 주요 기능
 
-4개의 핵심 화면과 2개의 바텀시트(및 내비 선택 시트), 데이터·동기화 파이프라인으로 구성됩니다.
+**4탭 영구 셸 화면**, **2개의 루트 풀스크린 화면**, **3개의 루트 모달 바텀시트(`useRootNavigator: true`)**로 구성됩니다.
 
-| 구분 | 화면 / 기능 | 주요 역할 및 사용자 경험 |
+| 구분 | 경로 / 컴포넌트 | 주요 역할 및 사용자 경험 |
 | :--- | :--- | :--- |
-| **핵심 화면 1** | **오늘 타임라인** (`/`) | 일차 선택기, 날씨 뱃지(강수확률·기온·`SIM`), `공유 링크`/`가져오기` 액션, 원터치 변수 칩(`비 옴`, `휴무/대기`, `주차 대안`, `체력 방전`), `말로 수정하기` 바, `LOCK`/`FLEX` 카드, 이동 구간 커넥터(`반납 마감 여유`), 오프라인 배너 및 `Undo` |
-| **핵심 화면 2** | **패치 미리보기 & 적용** (`/patch-review`) | `REPLACE` / `SHIFT` / `DROP` Diff 카드 비교, `LOCK` 마감 초과 경고 배너(`스킵` / `마감 연장 확인`), `적용 & 다음 일정 길찾기`, `수정 요청` |
-| **핵심 화면 3** | **예약 가져오기 & 플랜 A 설정** (`/import`) | 읽기 전용 Gmail 예약 메일 스캔(숙소·렌터카), 중복 감지, `폴백 사용` 뱃지 표시, `LOCK` 확정 토글 및 반영 |
-| **핵심 화면 4** | **읽기 전용 공유 뷰** (`/share`) | 편집·트리거·Gmail 버튼 숨김, `읽기 전용 스냅샷` 뱃지, 일정별 지도/길찾기 열기, `공유 링크 복사` |
-| **바텀시트 1** | **자연어 & 변수 리스케줄 시트** | 음성/텍스트 프롬프트 입력, 차종·반경·다음 `LOCK` 요약, 상태 뱃지(`온디바이스 모델 추론 중` / `제약 조건 검증 중` / `폴백 사용`), `패치 초안 만들기` |
-| **바텀시트 2** | **근처 주차장 후보 시트** | 공영/유료 구분, 도보 거리, `이 주차장으로 길찾기` 및 연결 버튼, 필수 면책 문구(*"실시간 만차 여부는 보장되지 않으며, 인근 후보 목록입니다."*) |
-| **내비 시트** | **내비게이션 앱 선택 시트** | 카카오내비 · 티맵 · 네이버지도 딥링크 URI 검증 후 실행 (`url_launcher`) |
-| **데이터 계층** | **Gmail 2단계 파서 & 공공데이터 연동** | 1차 정규식/룰 추출 + 2차 소형 LLM 보완 인터페이스, 기상청 단기예보 · TourAPI · 전국주차장표준데이터 서비스 계약 구현 |
-| **복원력** | **검증 실패 롤백 & 오프라인 큐** | 재시도 한도 초과 시 *"조건에 맞는 후보가 없어 반경을 넓히거나 기존 일정을 유지합니다"* 안내 및 `원래 일정 유지`; 네트워크 실패 시 `pending_push` 큐 적재 |
+| **탭 0 (`일정`)** | `HomeTimelineScreen` (`/`) | 일차 선택기, 날씨 뱃지(강수확률·기온·`SIM`), `공유 링크` 버튼, 원터치 변수 칩(`비 옴`, `휴무/대기`, `주차 대안`, `체력 방전`), 소프트 톤 `말로 수정하기` 바, `LOCK`/`FLEX` 카드, 이동 구간 커넥터(`반납 마감 여유`), 오프라인 배너 및 `Undo` |
+| **탭 1 (`플랜B`)** | `PlanBStudioScreen` (`/plan-b`) | `일정 플랜B 도우미` — 검토 중 패치 이어보기 배너, 보존되는 자연어 입력 카드, 2×2 상황 카드, 차종·반경·다음 `LOCK` 요약, `패치 초안 만들기` CTA (미검토 패치 존재 시 점 뱃지 표시) |
+| **탭 2 (`예약·고정`)** | `ImportLockScreen` (`/import`) | 읽기 전용 Gmail 예약 메일 스캔(숙소·렌터카), 중복 감지, `폴백 사용` 뱃지, `LOCK` 확정 토글 (`tooltip: '가져오기'`, 미확정 초안 건수 뱃지 표시) |
+| **탭 3 (`공유·설정`)** | `TripShareSettingsScreen` (`/trip-hub`) | `동행자 일정 공유`(`공유 링크 복사` + `읽기 전용 스냅샷 보기`), `내 여행 & 차량 설정`(제주/강릉 코스 전환, 차량 프로필, 탐색 반경), `화면 테마 & 오프라인 동기화`(시스템/라이트/다크, 온라인/오프라인 토글, `대기 중 N건` + `지금 동기화`) |
+| **풀스크린 1** | `PatchReviewScreen` (`/patch-review`) | 하단 탭 없이 표시되는 Diff 검토 뷰 — `REPLACE` / `SHIFT` / `DROP` 비교, `LOCK` 마감 초과 경고(`스킵` / `마감 연장 확인`), `적용 & 다음 일정 길찾기`, `수정 요청` |
+| **풀스크린 2** | `SharedReadOnlyScreen` (`/share?data=...`) | 하단 탭·편집 컨트롤을 숨긴 `읽기 전용 스냅샷` 뷰 — 일정별 지도/길찾기 열기, `공유 링크 복사` |
+| **모달 시트 1** | `PlanBTriggerSheet` (`useRootNavigator: true`) | 하단 탭 위로 올라오는 빠른 자연어/변수 리스케줄 시트, 상태 뱃지(`온디바이스 모델 추론 중` / `제약 조건 검증 중` / `폴백 사용`), `패치 초안 만들기` |
+| **모달 시트 2** | `ParkingAlternativesSheet` (`useRootNavigator: true`) | 공영/유료 구분, 도보 거리, `이 주차장으로 길찾기` 및 연결 버튼, 필수 면책 문구(*"실시간 만차 여부는 보장되지 않으며, 인근 후보 목록입니다."*) |
+| **모달 시트 3** | `NavAppPickerSheet` (`useRootNavigator: true`) | 카카오내비 · 티맵 · 네이버지도 딥링크 URI 검증 후 실행 (`url_launcher`) |
+| **데이터 / 복원력** | Gmail 2단계 파서 · 공공데이터 · 오프라인 큐 | 1차 정규식 + 2차 소형 LLM 보완 인터페이스, 기상청·TourAPI·전국주차장 서비스 계약, 실패 시 *"조건에 맞는 후보가 없어 반경을 넓히거나 기존 일정을 유지합니다"* 롤백 (`원래 일정 유지`) 및 `pending_push` 지수 백오프 큐 |
 
 ---
 
 ## 동작 흐름
 
-### 1. End-to-End 리스케줄링 파이프라인
+### 1. 내비게이션 셸 & 리스케줄링 파이프라인
 
 ```mermaid
 flowchart LR
-    PlanA["플랜 A 확보 (Gmail / 수동)"] --> LockDB["로컬 저장소 (LOCK 태깅)"]
-    LockDB --> Trigger["현장 변수 트리거 (칩 / 자연어)"]
+    Shell["4탭 Shell (일정 / 플랜B / 예약·고정 / 공유·설정)"] --> Trigger["변수 트리거 (칩 / 자연어)"]
+    Shell --> Import["Gmail 파싱 (LOCK 태깅)"]
+    Import --> LocalDB["로컬 저장소 (TripState)"]
+    LocalDB --> Shell
     Trigger --> PreFilter["제약 풀 선필터링 (날씨·반경·마감)"]
     PreFilter --> LLM["온디바이스 LLM (JSON Patch)"]
     LLM --> Validator["결정론적 Validator (Schema & Timeline)"]
-    Validator --> Review["패치 미리보기 (REPLACE / SHIFT / DROP)"]
+    Validator --> Review["풀스크린 PatchReview (/patch-review)"]
     Validator --> Rollback["재시도 초과 시 원래 일정 유지"]
     Review --> Apply["원자적 적용 & 오프라인 큐"]
-    Apply --> Out["공유 스냅샷 & 내비 딥링크"]
+    Apply --> Out["읽기 전용 공유 (/share) & 내비 딥링크"]
 ```
 
 ### 2. 패치 생성·검증·적용 시퀀스
@@ -177,7 +195,7 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     actor User as "여행자"
-    participant UI as "Trigger / Review UI"
+    participant UI as "PlanB UI / Root Modal"
     participant Pool as "CandidatePreFilter"
     participant LLM as "OnDeviceLlmPatchService"
     participant Val as "Schema & Timeline Validator"
@@ -194,17 +212,17 @@ sequenceDiagram
     else "재시도 소진"
         Val-->>UI: "원래 일정 유지 안내 및 롤백"
     else "검증 통과 (LOCK 보호 확인)"
-        Val-->>UI: "Diff 미리보기 & 마감 경고 반환"
+        Val-->>UI: "루트 /patch-review Diff 반환"
         User->>UI: "적용 & 다음 일정 길찾기"
         UI->>Store: "원자적 반영 및 pending_push 적재"
-        Store->>Nav: "카카오내비 / 티맵 / 네이버지도 호출"
+        Store->>Nav: "useRootNavigator 내비 시트 호출"
     end
 ```
 
-1. **플랜 A 확보 및 고정:** 읽기 전용 Gmail 파싱(1차 정규식 + 2차 LLM 폴백) 또는 수동 입력으로 숙소·렌터카 예약을 `LOCK`(`isLocked == true`)으로 저장합니다.
-2. **변수 트리거 및 후보 선필터링:** 원터치 칩 또는 자연어 요청이 들어오면 날씨·영업·실내외·반경·마감 여유 조건으로 후보 풀을 먼저 압축합니다.
+1. **플랜 A 확보 및 고정:** `예약·고정` 탭에서 읽기 전용 Gmail 파싱(1차 정규식 + 2차 LLM 폴백) 또는 수동 입력으로 숙소·렌터카 예약을 `LOCK`(`isLocked == true`)으로 저장합니다.
+2. **변수 트리거 및 후보 선필터링:** `일정` 탭의 원터치 칩·모달 시트 또는 `플랜B` 탭에서 요청을 입력하면 날씨·영업·실내외·반경·마감 여유 조건으로 후보 풀을 먼저 압축합니다.
 3. **JSON Patch 생성 및 이중 검증:** 온디바이스 LLM이 출력한 `replace_event`, `shift_event`, `drop_event`, `attach_parking` 패치를 `PatchSchemaValidator`와 `TimelinePatchValidator`로 검증하며, 실패 시 에러 피드백을 첨부해 제한된 횟수만큼 재시도합니다.
-4. **안전한 적용 및 실행:** 검증을 통과한 패치만 Diff 미리보기에 표시하고, 사용자 승인 시 로컬 타임라인을 원자적으로 갱신(`Undo` 스냅샷 백업)한 뒤 오프라인 동기화 큐 기록과 내비 딥링크 호출을 수행합니다.
+4. **안전한 적용 및 실행:** 검증을 통과한 패치만 루트 풀스크린 `/patch-review` Diff에 표시하고, 승인 시 로컬 타임라인을 원자적으로 갱신(`Undo` 백업)한 뒤 오프라인 동기화 큐 기록과 `useRootNavigator: true` 내비 선택 시트 호출을 수행합니다.
 
 ---
 
@@ -215,8 +233,8 @@ sequenceDiagram
 | 계층 | 기술 / 패키지 | 버전 | 역할 |
 | :--- | :--- | :---: | :--- |
 | **SDK** | Flutter (stable) / Dart | `3.50.3` / `3.14.3` | 크로스플랫폼 클라이언트 (Strict Null-Safety) |
-| **상태 관리** | `flutter_riverpod` | `^3.5.0` | `Notifier` 기반 단방향 상태 관리 및 DI |
-| **라우팅** | `go_router` | `^18.2.1` | 4개 핵심 화면 선언적 라우팅 (`/`, `/patch-review`, `/import`, `/share`) |
+| **상태 관리** | `flutter_riverpod` | `^3.5.0` | `NotifierProvider<TripController, TripState>`, `appRouterProvider`, DI |
+| **라우팅** | `go_router` | `^18.2.1` | `StatefulShellRoute.indexedStack` 4탭 셸 + 루트 풀스크린 (`/patch-review`, `/share`) |
 | **로컬 저장** | `shared_preferences` | `^2.5.6` | 타임라인·오프라인 큐 로컬 영속화 |
 | **공유 코덱** | `archive` | `^4.8.3` | 읽기 전용 공유 스냅샷 `gzip` 압축/해제 |
 | **네트워크** | `http` | `^1.7.0` | 공공데이터 API(기상청·TourAPI·주차장) 클라이언트 |
@@ -234,23 +252,29 @@ sequenceDiagram
 
 엄격한 계층 분리를 통해 UI·데이터·순수 도메인 로직을 분리합니다. (`lib/**` 전체에서 `dart:io` 임포트 0건, `package:material_ui/material_ui.dart` 임포트 0건)
 
+### 라우팅 & 상태 관리 구조
+
+- **`appRouterProvider` (`lib/router/app_router.dart`):** Riverpod 스코프가 관리·해제(`ref.onDispose(router.dispose)`)하며 `createAppRouter()`마다 고유 `rootNavigatorKey`를 생성해 멀티 테스트 충돌을 방지합니다.
+- **4탭 `StatefulShellRoute.indexedStack` (`PlanBShellScaffold`):** 탭 0(`일정`, `/`), 탭 1(`플랜B`, `/plan-b`), 탭 2(`예약·고정`, `/import`, `tooltip: '가져오기'`), 탭 3(`공유·설정`, `/trip-hub`).
+- **루트 풀스크린 라우트 & 모달 오버레이:** `/patch-review`와 `/share?data=...`는 `parentNavigatorKey: rootNavigatorKey`로 하단 탭 위에 열리며, 3개의 모달 바텀시트(`PlanBTriggerSheet`, `ParkingAlternativesSheet`, `NavAppPickerSheet`)도 모두 `useRootNavigator: true`로 하단 탭을 완전히 덮습니다.
+- **오류 폴백 (`errorBuilder`):** 잘못된 경로 진입 시 한국어 안내 화면과 `일정으로 돌아가기` 버튼을 제공합니다.
+
 ### 계층 경계
 
-- **`lib/domain/` (Pure Dart Only):** `package:flutter` 미의존. 모델, `CandidatePreFilter`, `KoreanPromptIntent`, `PatchApplier`, `TimelineSegmentCalculator`, `PatchSchemaValidator`, `TimelinePatchValidator`, 서비스 인터페이스 계약을 포함합니다.
-- **`lib/data/`:** Gmail 2단계 예약 파서, 온디바이스 LLM 패치 서비스, 국내 내비게이션 딥링크 런처, 공공데이터 서비스(KMA/TourAPI/전국주차장), `gzip` 공유 스냅샷 코덱, `SharedPreferences` 저장소 및 오프라인 `pending_push` 큐 구현체를 담당합니다.
-- **`lib/core/`:** GoRouter 경로 상수(`AppRoutes`), Riverpod 컨트롤러/상태(`TripController`, `TripState`), 디자인 토큰 및 라이트/다크 테마(`AppColors`, `AppTokens`, `AppTheme`).
-- **`lib/ui/`:** 4개 화면, 2개 리스케줄/주차 바텀시트, 내비 선택 시트, `CustomPainter` 벡터 아이콘(`planb_icons.dart`), `ResponsiveCenter` 및 재사용 카드 위젯.
-- **`lib/di/` & `lib/router/`:** Riverpod 프로바이더 조립 및 `GoRouter` 구성.
+- **`lib/domain/` (Pure Dart Only):** `package:flutter` 미의존. 모델, `CandidatePreFilter`, `KoreanPromptIntent`, `PatchApplier`, `TimelineSegmentCalculator`, `PatchSchemaValidator`, `TimelinePatchValidator`, 서비스 인터페이스 계약.
+- **`lib/data/`:** Gmail 2단계 예약 파서, 온디바이스 LLM 패치 서비스, 국내 내비게이션 딥링크 런처, 공공데이터 서비스(KMA/TourAPI/전국주차장), `gzip` 공유 스냅샷 코덱, `SharedPreferences` 저장소 및 오프라인 `pending_push` 큐.
+- **`lib/core/`:** `AppRoutes`, `TripController` & `TripState` (`NotifierProvider`), `AppColors`, `AppTokens`, `AppTheme` (Light / Twilight Dark).
+- **`lib/ui/`:** `PlanBShellScaffold`, 4탭 화면(`timeline`, `plan_b`, `import_lock`, `settings`), 루트 풀스크린(`patch_review`, `shared_view`), 모달 바텀시트(`sheets`), `CustomPainter` 아이콘 및 카드(`widgets`).
 
 ### 디자인 시스템 & 반응형 기준
 
 | 항목 | 사양 |
 | :--- | :--- |
-| **Light 팔레트** | Expressway Cobalt `#1252BA` · Background `#F4F6FA` · LOCK Slate `#1E293B` · Amber Seal `#FEF3C7` / `#B45309` |
-| **Dark 팔레트 (`ccNC`)** | Obsidian `#0A0E17` · Surface `#121826` · Primary `#5B9BFF` · Amber LOCK Rail `#F59E0B` |
+| **Light 팔레트 (Travel Azure)** | Background `#F7F8FA` · Surface `#FFFFFF` · Border `#E6ECF2` · Primary `#2563EB` · LOCK `#FAFBFD` / `#475569` 레일 + Amber Seal `#FEF3C7` / `#B45309` |
+| **Dark 팔레트 (Twilight)** | Background `#0F141F` · Surface `#171E2E` · Border `#253047` · Primary `#60A5FA` · Amber LOCK Rail `#FBBF24` |
 | **Critical 컬러** | Crimson `#DC2626` (Light) / `#EF4444` (Dark) — `< 10분` 마감 초과·충돌 경고에만 제한 사용 |
-| **타이포 / 터치** | 숫자 `FontFeature.tabularFigures()` 고정 · 주요 버튼 최소 높이 **`54dp`** (`kMinDriverTouchHeight`) |
-| **반응형 브레이크포인트** | 폴더블 커버 `344dp @ 1.3x` 글꼴 대응 · 좁은 폭 버튼 임계치 `< 430dp` · 와이드/웹 최대 폭 **`760dp`** (`ResponsiveCenter`) |
+| **타이포 / 터치 / 하단 탭** | 숫자 `FontFeature.tabularFigures()` · 주요 버튼 최소 높이 **`54dp`** (`kMinDriverTouchHeight`) · `NavigationBar` 높이 **`68dp`** (`kBottomNavHeight`) |
+| **반응형 브레이크포인트** | 폴더블 커버 `344dp @ 1.3x` 글꼴 대응 (`NavigationBar` 라벨 축소로 한 줄 유지) · 좁은 폭 임계치 `< 430dp` · 와이드/웹 최대 폭 **`760dp`** (`ResponsiveCenter`) |
 
 ### 디렉터리 구조
 
@@ -259,7 +283,7 @@ lib/
 ├── core/
 │   ├── routes/           # GoRouter 경로 상수 (app_routes.dart)
 │   ├── state/            # TripController & TripState (Riverpod Notifier)
-│   └── theme/            # AppColors, AppTokens, AppTheme (Light / ccNC Dark)
+│   └── theme/            # AppColors, AppTokens, AppTheme (Light / Twilight Dark)
 ├── data/
 │   ├── demo/             # 합성 데모 여행 데이터 및 PII 마스킹 Gmail 샘플
 │   ├── gmail/            # 2단계 예약 메일 파서 (정규식 + LLM 폴백)
@@ -274,15 +298,18 @@ lib/
 │   ├── repositories/     # 데이터/파서/LLM/동기화 계약 인터페이스
 │   ├── services/         # CandidatePreFilter, PatchApplier, 이동시간 계산기
 │   └── validators/       # PatchSchemaValidator & TimelinePatchValidator
-├── router/               # GoRouter 인스턴스 설정 (app_router.dart)
+├── router/               # appRouterProvider & StatefulShellRoute 설정
 ├── ui/
-│   ├── import_lock/      # 예약 가져오기 & LOCK 설정 화면 (/import)
-│   ├── patch_review/     # 패치 미리보기 & 마감 경고 화면 (/patch-review)
-│   ├── shared_view/      # 읽기 전용 스냅샷 공유 뷰 (/share)
-│   ├── sheets/           # 자연어 리스케줄 & 주차 대안 바텀시트
-│   ├── timeline/         # 오늘 타임라인 홈 화면 (/)
+│   ├── import_lock/      # 탭 2: 예약 가져오기 & LOCK 설정 (/import)
+│   ├── patch_review/     # 루트 풀스크린: 패치 미리보기 & 마감 경고 (/patch-review)
+│   ├── plan_b/           # 탭 1: 일정 플랜B 도우미 (/plan-b)
+│   ├── settings/         # 탭 3: 공유·설정 허브 (/trip-hub)
+│   ├── shared_view/      # 루트 풀스크린: 읽기 전용 스냅샷 (/share)
+│   ├── sheets/           # 루트 모달: 자연어 리스케줄 & 주차 대안 시트
+│   ├── shell/            # PlanBShellScaffold (4탭 Material 3 NavigationBar)
+│   ├── timeline/         # 탭 0: 오늘 타임라인 홈 (/)
 │   └── widgets/          # PlanB 커스텀 벡터 아이콘, 카드, 내비 선택 시트
-└── main.dart             # 앱 진입점
+└── main.dart             # 앱 진입점 (appRouterProvider 연결)
 ```
 
 ---
@@ -331,17 +358,17 @@ python tool/generate_app_icons.py
 
 ## 테스트
 
-모든 변경 사항은 정적 분석 0건 및 테스트 통과를 기준으로 검증합니다.
+모든 변경 사항은 정적 분석 0건 및 전체 테스트 통과를 기준으로 검증합니다.
 
 ```powershell
 # 1. 정적 분석 게이트 (0 issues 필수)
 flutter analyze --fatal-infos
 
-# 2. 전체 단위 · 위젯 · 회귀 테스트 (70/70)
+# 2. 전체 단위 · 위젯 · 회귀 · 셸 내비게이션 테스트 (75/75)
 flutter test
 
-# 3. Android 에뮬레이터 통합 테스트 & 갤러리 캡처
-flutter drive --driver=test_driver/qa_emulator_driver.dart --target=integration_test/round2_gallery_test.dart -d emulator-5554
+# 3. Android 에뮬레이터 통합 테스트 & v3 갤러리 캡처
+flutter drive --driver=test_driver/qa_emulator_driver.dart --target=integration_test/round4_shell_gallery_test.dart -d emulator-5554
 
 # 4. 크로스플랫폼 빌드 확인
 flutter build web
@@ -350,15 +377,17 @@ flutter build apk --debug
 
 ### QA 수렴 결과 요약 ([`qa_reports/SUMMARY.md`](./qa_reports/SUMMARY.md))
 
-`Byc_device` (`emulator-5554`, Android 15 API 35)에서 3라운드 전수 QA 루프를 완료하여 **0건 수렴**을 확인했습니다. (`FlutterError=0`, `RenderFlex overflowed=0`, `FATAL EXCEPTION=0`, `ANR=0`)
+`Byc_device` (`emulator-5554`, Android 15 API 35)에서 5라운드 전수 QA 루프를 완료하여 **0건 수렴**을 확인했습니다. (`FlutterError=0`, `RenderFlex overflowed=0`, `FATAL EXCEPTION=0`, `ANR=0`)
 
 | 라운드 | 발견 버그 | 정적 분석 / 테스트 | 빌드 / 에뮬레이터 드라이브 | 결과 |
 | :---: | :---: | :---: | :---: | :---: |
 | **Round 1** | 6건 (`R1-01`..`R1-06`: 로직 3 + UI/UX 3) | `analyze` 0 · `test` 70/70 | `web` OK · `drive` PASS | 수정 및 검증 완료 |
 | **Round 2** | **0건** | `analyze` 0 · `test` 70/70 | `web` OK · `drive` PASS | **CONVERGED** |
-| **Round 3 (디자인 개편 후)** | **0건** | `analyze` 0 · `test` 70/70 | `web` + `apk --debug` OK · `drive` PASS | **CONVERGED** |
+| **Round 3 (디자인 개편 후)** | **0건** | `analyze` 0 · `test` 70/70 | `web` + `apk` OK · `drive` PASS | **CONVERGED** |
+| **Round 4 (4탭 셸 도입 후)** | 1건 (`R4-01`: 모달 시트가 하단 탭 아래에 표시) | — | 시각 감사로 발견 후 `useRootNavigator: true` 적용 | 수정 적용 |
+| **Round 5 (최종 수렴)** | **0건** | `analyze` 0 · `test` 75/75 | `web` + `apk` OK · `drive` PASS (16 v3 PNG) | **CONVERGED** |
 
-> SmartWatch / Wear OS는 연결 기기 없음으로 `SKIPPED (No watch connected)` 처리되었습니다. 상세 보고서는 [`qa_reports/TEST_REPORT_3.md`](./qa_reports/TEST_REPORT_3.md)에서 확인할 수 있습니다.
+> SmartWatch / Wear OS는 연결 기기 없음으로 `SKIPPED (No watch connected)` 처리되었습니다. 상세 보고서는 [`qa_reports/TEST_REPORT_4.md`](./qa_reports/TEST_REPORT_4.md)에서 확인할 수 있습니다.
 
 ---
 
