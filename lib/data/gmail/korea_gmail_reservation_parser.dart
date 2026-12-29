@@ -3,6 +3,7 @@ import '../../domain/models/geo_coord.dart';
 import '../../domain/models/reservation_draft.dart';
 import '../../domain/models/timeline_event.dart';
 import '../../domain/repositories/service_contracts.dart';
+import '../../domain/services/korea_poi_directory.dart';
 import '../demo/demo_gmail_samples.dart';
 
 /// Patch returned by Stage 2 small-LLM extraction fallback for missing fields.
@@ -347,8 +348,19 @@ class KoreaGmailReservationParser implements GmailReservationParserService {
     }
 
     String? address;
+    GeoCoord? coord;
     if (missingFields.contains('address')) {
       address = _extractRoadAddressFromText(text);
+      if (address == null) {
+        final poi = KoreaPoiDirectory.matchBestFromText(text);
+        if (poi != null) {
+          address = poi.roadAddress;
+          coord = poi.coord;
+          if (title != null && title.contains('확인 필요')) {
+            title = poi.name;
+          }
+        }
+      }
     }
 
     return Stage2FieldFallbackPatch(
@@ -357,7 +369,7 @@ class KoreaGmailReservationParser implements GmailReservationParserService {
       startTime: startTime,
       endTime: endTime,
       address: address,
-      coord: _inferCoordFromText(address ?? text),
+      coord: coord ?? _inferCoordFromText(address ?? text),
       vehicleClass: vehicleClass,
     );
   }
@@ -393,6 +405,13 @@ class KoreaGmailReservationParser implements GmailReservationParserService {
       '렌터카',
       '쏘카',
       '롯데렌터카',
+      'SK렌터카',
+      'sk렌터카',
+      '그린카',
+      '제주스타렌터카',
+      '돌하루팡',
+      '엔젤렌터카',
+      '카모아',
       '카셰어링',
       '차량 대여',
       '배차',
@@ -453,7 +472,18 @@ class KoreaGmailReservationParser implements GmailReservationParserService {
       }
     }
     // Check well-known Korean booking providers in freeform text.
-    const providers = <String>['쏘카', '롯데렌터카', '야놀자', '여기어때'];
+    const providers = <String>[
+      '쏘카',
+      '롯데렌터카',
+      'SK렌터카',
+      '그린카',
+      '제주스타렌터카',
+      '돌하루팡',
+      '엔젤렌터카',
+      '카모아',
+      '야놀자',
+      '여기어때',
+    ];
     for (final provider in providers) {
       if (plainText.contains(provider)) {
         return category == EventCategory.carRental
@@ -494,6 +524,23 @@ class KoreaGmailReservationParser implements GmailReservationParserService {
         if (parsed != null) return parsed;
       }
     }
+    // Support short month/day date-times (e.g., "10/18 17:00", "10월 18일 17:00").
+    for (final label in labels) {
+      final shortSlash = RegExp(
+        '$label[^\\d]{0,12}(\\d{1,2})\\s*[-./월]\\s*(\\d{1,2})일?\\s+(\\d{1,2}):(\\d{2})',
+      ).firstMatch(plainText);
+      if (shortSlash != null) {
+        final month = int.parse(shortSlash.group(1)!);
+        final day = int.parse(shortSlash.group(2)!);
+        final hour = int.parse(shortSlash.group(3)!);
+        final minute = int.parse(shortSlash.group(4)!);
+        if (_isValidCalendarDate(2026, month, day) &&
+            hour <= 23 &&
+            minute <= 59) {
+          return DateTime(2026, month, day, hour, minute);
+        }
+      }
+    }
     return null;
   }
 
@@ -517,6 +564,16 @@ class KoreaGmailReservationParser implements GmailReservationParserService {
       final month = int.parse(m.group(2)!);
       final day = int.parse(m.group(3)!);
       if (!_isValidCalendarDate(year, month, day)) {
+        return true;
+      }
+    }
+    // Check standalone short MM/DD or MM-DD tokens (avoiding years and times).
+    final shortMatches = RegExp(r'(?<!\d[-])\b(\d{1,2})/(\d{1,2})\b')
+        .allMatches(text);
+    for (final m in shortMatches) {
+      final month = int.parse(m.group(1)!);
+      final day = int.parse(m.group(2)!);
+      if (!_isValidCalendarDate(2026, month, day)) {
         return true;
       }
     }
@@ -615,25 +672,17 @@ class KoreaGmailReservationParser implements GmailReservationParserService {
   }
 
   GeoCoord _inferCoordFromText(String text) {
-    if (text.contains('경포') || text.contains('창해로 405')) {
-      return const GeoCoord(lat: 37.8056, lng: 128.9078);
+    final poi = KoreaPoiDirectory.matchBestFromText(text);
+    if (poi != null) {
+      return poi.coord;
     }
-    if (text.contains('강릉역')) {
-      return const GeoCoord(lat: 37.7642, lng: 128.8995);
-    }
-    if (text.contains('강릉')) {
-      return const GeoCoord(lat: 37.7519, lng: 128.8761);
-    }
-    if (text.contains('애월')) {
-      return const GeoCoord(lat: 33.4628, lng: 126.3292);
-    }
-    if (text.contains('협재') || text.contains('한림')) {
-      return const GeoCoord(lat: 33.3943, lng: 126.2397);
-    }
-    if (text.contains('제주공항') || text.contains('공항로') || text.contains('공항서로')) {
-      return const GeoCoord(lat: 33.5070, lng: 126.4929);
-    }
-    return const GeoCoord(lat: 33.4996, lng: 126.5312);
+    final regionCode = text.contains('강릉') || text.contains('경포')
+        ? 'GANGNEUNG'
+        : 'JEJU';
+    return KoreaPoiDirectory.inferSubRegionAnchor(
+      text,
+      regionCode: regionCode,
+    );
   }
 
   String? _findDuplicateEventId({

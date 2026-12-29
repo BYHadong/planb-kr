@@ -23,6 +23,7 @@ class TimelineEvent {
     this.notes,
     this.tags = const <String>[],
     this.moodTileId,
+    this.isApproximateLocation = false,
   });
 
   final String id;
@@ -43,6 +44,7 @@ class TimelineEvent {
   final String? notes;
   final List<String> tags;
   final String? moodTileId;
+  final bool isApproximateLocation;
 
   int get durationMinutes => endTime.difference(startTime).inMinutes;
 
@@ -71,6 +73,7 @@ class TimelineEvent {
     Object? notes = _unset,
     List<String>? tags,
     Object? moodTileId = _unset,
+    bool? isApproximateLocation,
   }) {
     return TimelineEvent(
       id: id ?? this.id,
@@ -97,6 +100,8 @@ class TimelineEvent {
       moodTileId: identical(moodTileId, _unset)
           ? this.moodTileId
           : moodTileId as String?,
+      isApproximateLocation:
+          isApproximateLocation ?? this.isApproximateLocation,
     );
   }
 
@@ -120,6 +125,7 @@ class TimelineEvent {
         if (notes != null) 'notes': notes,
         if (tags.isNotEmpty) 'tags': tags,
         if (moodTileId != null) 'moodTileId': moodTileId,
+        if (isApproximateLocation) 'isApproximateLocation': true,
       };
 
   factory TimelineEvent.fromJson(Map<String, dynamic> json) {
@@ -150,6 +156,7 @@ class TimelineEvent {
           ? rawTags.map((e) => e.toString()).toList()
           : const <String>[],
       moodTileId: json['moodTileId'] as String?,
+      isApproximateLocation: json['isApproximateLocation'] as bool? ?? false,
     );
   }
 

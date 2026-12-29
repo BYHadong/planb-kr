@@ -28,12 +28,10 @@ class ParkingAlternativesSheet extends ConsumerStatefulWidget {
     required TimelineEvent targetEvent,
     List<ParkingCandidate>? initialCandidates,
   }) {
-    final colors = AppColors.of(context);
     return showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
-      backgroundColor: colors.surface,
       constraints: const BoxConstraints(maxWidth: 760),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(

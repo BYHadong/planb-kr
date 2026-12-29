@@ -111,18 +111,120 @@ abstract interface class OfflineSyncService {
   Future<SyncFlushResult> flushQueue({required bool isOnline});
 }
 
+/// Status returned by [DeviceLocationService.getCurrentPosition].
+enum DeviceLocationStatus {
+  ok,
+  permissionDenied,
+  serviceDisabled,
+  timeout,
+  unsupported,
+}
+
+/// Outcome returned by [DeviceLocationService.getCurrentPosition].
+class DeviceLocationResult {
+  const DeviceLocationResult({
+    required this.status,
+    this.coord,
+    this.accuracyMeters,
+    this.messageKo,
+  });
+
+  final DeviceLocationStatus status;
+  final GeoCoord? coord;
+  final double? accuracyMeters;
+  final String? messageKo;
+
+  bool get isOk => status == DeviceLocationStatus.ok && coord != null;
+}
+
+/// Platform-agnostic on-device GPS lookup contract.
+abstract interface class DeviceLocationService {
+  Future<DeviceLocationResult> getCurrentPosition();
+}
+
+/// Resolved Korean place/address suggestion returned by [AddressResolverService].
+class ResolvedPlaceSuggestion {
+  const ResolvedPlaceSuggestion({
+    required this.title,
+    required this.roadAddress,
+    required this.coord,
+    required this.sourceLabel,
+    this.category,
+    this.isIndoor,
+    this.defaultTags = const <String>[],
+    this.detectedVehicleHint,
+    this.distanceKm,
+  });
+
+  final String title;
+  final String roadAddress;
+  final GeoCoord coord;
+  final String sourceLabel;
+  final EventCategory? category;
+  final bool? isIndoor;
+  final List<String> defaultTags;
+  final VehicleSizeClass? detectedVehicleHint;
+  final double? distanceKm;
+}
+
+/// Result returned by [AddressResolverService.resolveCurrentLocation].
+class CurrentLocationAddressResult {
+  const CurrentLocationAddressResult({
+    required this.status,
+    this.resolved,
+    this.suggestions = const <ResolvedPlaceSuggestion>[],
+    this.usedFallbackAnchor = false,
+    this.noticeMessageKo,
+  });
+
+  final DeviceLocationStatus status;
+  final ResolvedPlaceSuggestion? resolved;
+  final List<ResolvedPlaceSuggestion> suggestions;
+  final bool usedFallbackAnchor;
+  final String? noticeMessageKo;
+}
+
+/// Hybrid offline-first POI + optional online geocoding address resolver.
+abstract interface class AddressResolverService {
+  Future<List<ResolvedPlaceSuggestion>> searchSuggestions({
+    required String query,
+    String? regionCode,
+    GeoCoord? near,
+    bool isOnline = true,
+    int limit = 8,
+  });
+
+  Future<ResolvedPlaceSuggestion?> resolveFromFreeform({
+    required String rawInput,
+    String? titleHint,
+    String? regionCode,
+    GeoCoord? fallbackAnchor,
+    bool isOnline = true,
+  });
+
+  Future<CurrentLocationAddressResult> resolveCurrentLocation({
+    required String regionCode,
+    GeoCoord? fallbackAnchor,
+    bool isOnline = true,
+  });
+}
+
 /// External Korean navigation app deep-link launcher contract.
 abstract interface class NavigationLauncherService {
   Future<bool> launchNavigation({
     required NavAppType appType,
     required GeoCoord destination,
     required String destinationName,
+    bool preferQuerySearch = false,
+    String? searchQuery,
   });
 
   Uri buildNavigationUri({
     required NavAppType appType,
     required GeoCoord destination,
     required String destinationName,
+    bool preferQuerySearch = false,
+    String? searchQuery,
   });
 }
 

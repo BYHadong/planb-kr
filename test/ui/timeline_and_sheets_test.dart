@@ -215,6 +215,8 @@ class _FakeNavService implements NavigationLauncherService {
     required NavAppType appType,
     required GeoCoord destination,
     required String destinationName,
+    bool preferQuerySearch = false,
+    String? searchQuery,
   }) {
     return Uri.parse('kakaonavi://navigate?name=$destinationName');
   }
@@ -224,6 +226,8 @@ class _FakeNavService implements NavigationLauncherService {
     required NavAppType appType,
     required GeoCoord destination,
     required String destinationName,
+    bool preferQuerySearch = false,
+    String? searchQuery,
   }) async {
     return true;
   }

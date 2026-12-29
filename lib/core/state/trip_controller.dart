@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/location/hybrid_korea_address_resolver_service.dart';
+import '../../data/location/platform_location_service.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/geo_coord.dart';
 import '../../domain/models/parking_candidate.dart';
@@ -72,6 +74,16 @@ final navigationLauncherServiceProvider = Provider<NavigationLauncherService>(
 final shareSnapshotCodecServiceProvider = Provider<ShareSnapshotCodecService>(
   (ref) => throw UnimplementedError(
     'shareSnapshotCodecServiceProvider must be overridden',
+  ),
+);
+
+final deviceLocationServiceProvider = Provider<DeviceLocationService>(
+  (ref) => PlatformLocationService(),
+);
+
+final addressResolverServiceProvider = Provider<AddressResolverService>(
+  (ref) => HybridKoreaAddressResolverService(
+    locationService: ref.watch(deviceLocationServiceProvider),
   ),
 );
 
@@ -723,10 +735,24 @@ class TripController extends Notifier<TripState> {
     required NavAppType appType,
     required TimelineEvent event,
   }) async {
+    final useQuerySearch =
+        event.isApproximateLocation && event.attachedParking == null;
+    final regionCode = state.activeTrip?.regionCode.toUpperCase() ?? '';
+    final regionPrefix = switch (regionCode) {
+      'JEJU' => '제주',
+      'GANGNEUNG' => '강릉',
+      _ => '',
+    };
+    final searchQuery = useQuerySearch
+        ? '$regionPrefix ${event.title}'.trim()
+        : null;
+
     final launched = await _navService.launchNavigation(
       appType: appType,
       destination: event.navigationTargetCoord,
       destinationName: event.navigationTargetName,
+      preferQuerySearch: useQuerySearch,
+      searchQuery: searchQuery,
     );
     if (!launched) {
       state = state.copyWith(

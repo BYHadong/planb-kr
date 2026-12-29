@@ -237,7 +237,9 @@ class TimelineEventCard extends StatelessWidget {
                                     Icon(
                                       Icons.place_outlined,
                                       size: 13.5,
-                                      color: colors.textMuted,
+                                      color: event.isApproximateLocation
+                                          ? colors.marginTight
+                                          : colors.textMuted,
                                     ),
                                     const SizedBox(width: 3),
                                     Expanded(
@@ -247,6 +249,52 @@ class TimelineEventCard extends StatelessWidget {
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           fontSize: 12,
+                                          color: colors.textMuted,
+                                        ),
+                                      ),
+                                    ),
+                                    if (event.isApproximateLocation) ...<Widget>[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 5,
+                                          vertical: 1.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: colors.surfaceMuted,
+                                          borderRadius:
+                                              BorderRadius.circular(5),
+                                        ),
+                                        child: Text(
+                                          '상호명 길찾기',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                            color: colors.textMuted,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ] else ...<Widget>[
+                                const SizedBox(height: 5),
+                                Row(
+                                  children: <Widget>[
+                                    Icon(
+                                      Icons.travel_explore_rounded,
+                                      size: 13.5,
+                                      color: colors.textMuted,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: Text(
+                                        '주소 미입력 · 상호명 검색 길찾기',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
                                           color: colors.textMuted,
                                         ),
                                       ),

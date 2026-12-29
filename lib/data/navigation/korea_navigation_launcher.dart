@@ -40,11 +40,42 @@ class KoreaNavigationLauncher implements NavigationLauncherService {
     required NavAppType appType,
     required GeoCoord destination,
     required String destinationName,
+    bool preferQuerySearch = false,
+    String? searchQuery,
   }) {
     _validateCoordinates(destination);
     final safeName = destinationName.trim().isEmpty
         ? '목적지'
         : destinationName.trim();
+    if (preferQuerySearch) {
+      final query = (searchQuery != null && searchQuery.trim().isNotEmpty)
+          ? searchQuery.trim()
+          : safeName;
+      switch (appType) {
+        case NavAppType.kakaoNavi:
+          return Uri(
+            scheme: 'kakaomap',
+            host: 'search',
+            queryParameters: <String, String>{'q': query},
+          );
+        case NavAppType.tmap:
+          return Uri(
+            scheme: 'tmap',
+            host: 'search',
+            queryParameters: <String, String>{'name': query},
+          );
+        case NavAppType.naverMap:
+          return Uri(
+            scheme: 'nmap',
+            host: 'search',
+            queryParameters: <String, String>{
+              'query': query,
+              'appname': appName,
+            },
+          );
+      }
+    }
+
     final lat = destination.lat.toString();
     final lng = destination.lng.toString();
 
@@ -90,11 +121,27 @@ class KoreaNavigationLauncher implements NavigationLauncherService {
     required NavAppType appType,
     required GeoCoord destination,
     required String destinationName,
+    bool preferQuerySearch = false,
+    String? searchQuery,
   }) {
     _validateCoordinates(destination);
     final safeName = destinationName.trim().isEmpty
         ? '목적지'
         : destinationName.trim();
+    if (preferQuerySearch) {
+      final query = (searchQuery != null && searchQuery.trim().isNotEmpty)
+          ? searchQuery.trim()
+          : safeName;
+      final encodedQuery = Uri.encodeComponent(query);
+      switch (appType) {
+        case NavAppType.kakaoNavi:
+          return Uri.parse('https://map.kakao.com/link/search/$encodedQuery');
+        case NavAppType.tmap:
+        case NavAppType.naverMap:
+          return Uri.parse('https://map.naver.com/p/search/$encodedQuery');
+      }
+    }
+
     final encodedName = Uri.encodeComponent(safeName);
     final lat = destination.lat.toString();
     final lng = destination.lng.toString();
@@ -127,11 +174,15 @@ class KoreaNavigationLauncher implements NavigationLauncherService {
     required NavAppType appType,
     required GeoCoord destination,
     required String destinationName,
+    bool preferQuerySearch = false,
+    String? searchQuery,
   }) async {
     final nativeUri = buildNavigationUri(
       appType: appType,
       destination: destination,
       destinationName: destinationName,
+      preferQuerySearch: preferQuerySearch,
+      searchQuery: searchQuery,
     );
 
     try {
@@ -145,6 +196,8 @@ class KoreaNavigationLauncher implements NavigationLauncherService {
       appType: appType,
       destination: destination,
       destinationName: destinationName,
+      preferQuerySearch: preferQuerySearch,
+      searchQuery: searchQuery,
     );
     try {
       return await _launchHandler(fallbackUri);

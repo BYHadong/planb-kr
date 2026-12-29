@@ -8,7 +8,9 @@ import '../../core/state/trip_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/enums.dart';
+import '../../domain/models/geo_coord.dart';
 import '../../domain/models/reservation_draft.dart';
+import '../../domain/services/korea_poi_directory.dart';
 import '../../domain/services/mood_tile_catalog.dart';
 import '../widgets/mood_tile_image.dart';
 import '../widgets/planb_icons.dart';
@@ -436,46 +438,135 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
     final titleCtrl = TextEditingController(text: draft.title);
     final addressCtrl = TextEditingController(text: draft.address);
     final tagCtrl = TextEditingController(text: draft.tags.join(', '));
+    var selectedCoord = draft.coord;
+    String? helperMsg;
 
     final saved = await showDialog<bool>(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
-        title: const Text('예약 초안 수정'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: titleCtrl,
-                decoration: const InputDecoration(labelText: '제목'),
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final colors = AppColors.of(ctx);
+          final activeRegion =
+              ref.read(tripControllerProvider).activeTrip?.regionCode;
+          final isOnline = ref.read(tripControllerProvider).isOnline;
+
+          return AlertDialog(
+            title: const Text('예약 초안 수정'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: titleCtrl,
+                    decoration: const InputDecoration(labelText: '제목'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: addressCtrl,
+                    decoration: const InputDecoration(labelText: '주소'),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      ActionChip(
+                        avatar: Icon(
+                          Icons.auto_awesome_rounded,
+                          size: 15,
+                          color: colors.primary,
+                        ),
+                        label: const Text(
+                          '업체·장소 자동 주소 찾기',
+                          style: TextStyle(fontSize: 11.5),
+                        ),
+                        onPressed: () {
+                          final query =
+                              '${titleCtrl.text} ${addressCtrl.text}'.trim();
+                          final match = KoreaPoiDirectory.matchBestFromText(
+                            query,
+                            regionCode: activeRegion,
+                          );
+                          setDialogState(() {
+                            if (match != null) {
+                              addressCtrl.text = match.roadAddress;
+                              selectedCoord = match.coord;
+                              helperMsg = '"${match.name}" 주소를 반영했습니다.';
+                            } else {
+                              helperMsg = '일치하는 업체·장소 주소를 찾지 못했습니다.';
+                            }
+                          });
+                        },
+                      ),
+                      ActionChip(
+                        avatar: Icon(
+                          Icons.my_location_rounded,
+                          size: 15,
+                          color: colors.primary,
+                        ),
+                        label: const Text(
+                          '현위치',
+                          style: TextStyle(fontSize: 11.5),
+                        ),
+                        onPressed: () async {
+                          final resolver =
+                              ref.read(addressResolverServiceProvider);
+                          final res = await resolver.resolveCurrentLocation(
+                            regionCode: activeRegion ?? 'JEJU',
+                            fallbackAnchor: selectedCoord,
+                            isOnline: isOnline,
+                          );
+                          if (!ctx.mounted) return;
+                          setDialogState(() {
+                            if (res.resolved != null &&
+                                !res.usedFallbackAnchor) {
+                              addressCtrl.text = res.resolved!.roadAddress;
+                              selectedCoord = res.resolved!.coord;
+                              helperMsg = '현위치 주소와 좌표를 반영했습니다.';
+                            } else {
+                              helperMsg =
+                                  res.noticeMessageKo ?? '현위치를 확인하지 못했습니다.';
+                            }
+                          });
+                        },
+                      ),
+                    ],
+                  ),
+                  if (helperMsg != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      helperMsg!,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: tagCtrl,
+                    decoration: const InputDecoration(
+                      labelText: '#해시태그 (쉼표 구분)',
+                      hintText: '예) 숙소, 오션뷰, 체크인',
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: addressCtrl,
-                decoration: const InputDecoration(labelText: '주소'),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogCtx).pop(false),
+                child: const Text('취소'),
               ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: tagCtrl,
-                decoration: const InputDecoration(
-                  labelText: '#해시태그 (쉼표 구분)',
-                  hintText: '예) 숙소, 오션뷰, 체크인',
-                ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(dialogCtx).pop(true),
+                style: ElevatedButton.styleFrom(minimumSize: const Size(0, 44)),
+                child: const Text('저장'),
               ),
             ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('취소'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(true),
-            style: ElevatedButton.styleFrom(minimumSize: const Size(0, 44)),
-            child: const Text('저장'),
-          ),
-        ],
+          );
+        },
       ),
     );
 
@@ -484,10 +575,12 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
       final parsedTags = MoodTileCatalog.sanitizeTags(
         tagCtrl.text.split(RegExp(r'[\s,]+')),
       );
+      final GeoCoord finalCoord = selectedCoord;
       ref.read(tripControllerProvider.notifier).updateReservationDraft(
             draft.copyWith(
               title: newTitle.isEmpty ? draft.title : newTitle,
               address: addressCtrl.text.trim(),
+              coord: finalCoord,
               tags: parsedTags,
             ),
           );
@@ -543,7 +636,8 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
               maxLines: 4,
               style: TextStyle(color: colors.textPrimary),
               decoration: InputDecoration(
-                hintText: '예약 확인 문자나 캘린더 일정 텍스트를 붙여넣어 주세요.\n예) 렌터카 반납 10/18 17:00 제주공항',
+                hintText:
+                    '예약 문자·카톡·캘린더 텍스트를 붙여넣으면 업체명으로 도로명 주소까지 자동 보완합니다.\n예) 롯데렌터카 05/15 10:00 제주공항 / 강릉역 쏘카 06/20 11:00',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                 ),

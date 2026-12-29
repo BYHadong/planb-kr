@@ -9,7 +9,7 @@ const int _bridgePort = 18923;
 
 const List<String> _screenshotOutputDirs = <String>[
   r'd:\project\plan_b_trip\qa_reports\screenshots',
-  r'C:\Users\BYC-Laptop\.gemini\antigravity\brain\efd82dac-329c-4a82-a8ad-7c25ee913e7f\emulator_screenshots_v4',
+  r'C:\Users\BYC-Laptop\.gemini\antigravity\brain\efd82dac-329c-4a82-a8ad-7c25ee913e7f\emulator_screenshots_v5',
   r'C:\Users\BYC-Laptop\.gemini\antigravity\brain\5b7e1afb-9174-474a-a583-0553a55551cc',
 ];
 
@@ -145,6 +145,7 @@ Future<void> main() async {
                   line.contains('FlutterError') ||
                   line.contains('RenderFlex overflowed') ||
                   line.contains('Unable to load asset') ||
+                  line.contains('SecurityException') ||
                   line.contains('FATAL EXCEPTION') ||
                   line.contains('ANR in kr.planb.plan_b_trip'))
               .toList();
@@ -154,6 +155,31 @@ Future<void> main() async {
             'matches': lines.take(100).toList(),
           };
         }
+      } else if (path == '/grant') {
+        final r1 = await _runAdb(<String>[
+          'shell', 'pm', 'grant', 'kr.planb.plan_b_trip',
+          'android.permission.ACCESS_FINE_LOCATION',
+        ]);
+        final r2 = await _runAdb(<String>[
+          'shell', 'pm', 'grant', 'kr.planb.plan_b_trip',
+          'android.permission.ACCESS_COARSE_LOCATION',
+        ]);
+        payload = <String, Object?>{
+          'ok': r1.exitCode == 0 && r2.exitCode == 0,
+          'out': '${r1.stdout}${r2.stdout}${r1.stderr}${r2.stderr}'.trim(),
+        };
+      } else if (path == '/key') {
+        final code = request.uri.queryParameters['code'] ?? '4';
+        final r = await _runAdb(<String>['shell', 'input', 'keyevent', code]);
+        payload = <String, Object?>{'ok': r.exitCode == 0};
+      } else if (path == '/geo') {
+        final lng = request.uri.queryParameters['lng'] ?? '126.4929';
+        final lat = request.uri.queryParameters['lat'] ?? '33.5070';
+        final r = await _runAdb(<String>['emu', 'geo', 'fix', lng, lat]);
+        payload = <String, Object?>{
+          'ok': r.exitCode == 0,
+          'out': r.stdout.toString().trim(),
+        };
       } else if (path == '/reset') {
         await _resetDeviceOverrides();
         payload = <String, Object?>{'ok': true, 'reset': true};
