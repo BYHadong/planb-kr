@@ -1,3 +1,5 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/models/enums.dart';
@@ -457,7 +459,31 @@ class TripController extends Notifier<TripState> {
     );
   }
 
-  Future<bool> applyPendingPatch({bool allowDeadlineOverrun = false}) async {
+  void setThemeMode(ThemeMode mode) {
+    state = state.copyWith(themeMode: mode);
+  }
+
+  void cycleThemeMode() {
+    final next = switch (state.themeMode) {
+      ThemeMode.system => ThemeMode.light,
+      ThemeMode.light => ThemeMode.dark,
+      ThemeMode.dark => ThemeMode.system,
+    };
+    state = state.copyWith(themeMode: next);
+  }
+
+  TimelineEvent? consumePendingNavEvent() {
+    final event = state.pendingNavEvent;
+    if (event != null) {
+      state = state.copyWith(pendingNavEvent: null);
+    }
+    return event;
+  }
+
+  Future<bool> applyPendingPatch({
+    bool allowDeadlineOverrun = false,
+    TimelineEvent? nextNavEvent,
+  }) async {
     final trip = state.activeTrip;
     final validation = state.pendingValidation;
     if (trip == null || validation == null) return false;
@@ -487,6 +513,7 @@ class TripController extends Notifier<TripState> {
         undoSnapshot: result.undoSnapshot,
         pendingPatch: null,
         pendingValidation: null,
+        pendingNavEvent: nextNavEvent,
         inferencePhase: InferencePhase.idle,
         statusMessage: 'Plan B 일정이 적용되었습니다.',
         errorMessage: null,

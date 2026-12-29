@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/state/trip_controller.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/parking_candidate.dart';
 import '../../domain/models/timeline_event.dart';
@@ -25,10 +26,12 @@ class ParkingAlternativesSheet extends ConsumerStatefulWidget {
     required TimelineEvent targetEvent,
     List<ParkingCandidate>? initialCandidates,
   }) {
+    final colors = AppColors.of(context);
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTokens.surface,
+      backgroundColor: colors.surface,
+      constraints: const BoxConstraints(maxWidth: 760),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppTokens.radiusLg),
@@ -98,6 +101,7 @@ class _ParkingAlternativesSheetState
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final state = ref.watch(tripControllerProvider);
     final effectiveList =
         _candidates.isNotEmpty ? _candidates : state.nearbyParkings;
@@ -105,7 +109,7 @@ class _ParkingAlternativesSheetState
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.88,
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -123,7 +127,7 @@ class _ParkingAlternativesSheetState
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppTokens.border,
+                    color: colors.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -131,55 +135,53 @@ class _ParkingAlternativesSheetState
               const SizedBox(height: AppTokens.spaceMd),
               Row(
                 children: <Widget>[
-                  const Icon(
+                  Icon(
                     Icons.local_parking_rounded,
-                    color: AppTokens.primary,
+                    color: colors.primary,
                     size: 24,
                   ),
                   const SizedBox(width: AppTokens.spaceSm),
                   Expanded(
                     child: Text(
                       '근처 주차장 후보 · ${widget.targetEvent.title}',
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: AppTokens.textPrimary,
+                        color: colors.textPrimary,
                       ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: AppTokens.spaceMd),
-
-              // Mandatory disclaimer banner
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(AppTokens.spaceMd),
                 decoration: BoxDecoration(
-                  color: AppTokens.marginTightBg,
+                  color: colors.marginTightBg,
                   borderRadius: BorderRadius.circular(AppTokens.radiusMd),
                   border: Border.all(
-                    color: AppTokens.marginTight.withValues(alpha: 0.6),
+                    color: colors.marginTight.withValues(alpha: 0.6),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Icon(
                       Icons.info_outline_rounded,
                       size: 20,
-                      color: AppTokens.marginTight,
+                      color: colors.marginTight,
                     ),
-                    SizedBox(width: AppTokens.spaceSm),
+                    const SizedBox(width: AppTokens.spaceSm),
                     Expanded(
                       child: Text(
                         ParkingCandidate.occupancyDisclaimer,
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: AppTokens.marginTight,
+                          color: colors.marginTight,
                           height: 1.35,
                         ),
                       ),
@@ -188,21 +190,21 @@ class _ParkingAlternativesSheetState
                 ),
               ),
               const SizedBox(height: AppTokens.spaceMd),
-
               if (_isLoading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: AppTokens.spaceXl),
                   child: Center(child: CircularProgressIndicator()),
                 )
               else if (effectiveList.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: AppTokens.spaceXl),
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: AppTokens.spaceXl),
                   child: Center(
                     child: Text(
                       '조건에 맞는 인근 주차장 후보가 없습니다.',
                       style: TextStyle(
                         fontSize: 15,
-                        color: AppTokens.textSecondary,
+                        color: colors.textSecondary,
                       ),
                     ),
                   ),
@@ -249,18 +251,18 @@ class _ParkingCandidateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final badgeBg =
-        parking.isPublic ? AppTokens.marginSafeBg : AppTokens.surfaceMuted;
+    final colors = AppColors.of(context);
+    final badgeBg = parking.isPublic ? colors.marginSafeBg : colors.surfaceMuted;
     final badgeFg =
-        parking.isPublic ? AppTokens.marginSafe : AppTokens.textSecondary;
+        parking.isPublic ? colors.marginSafe : colors.textSecondary;
 
     return Container(
       padding: const EdgeInsets.all(AppTokens.spaceMd),
       decoration: BoxDecoration(
-        color: isAttached ? AppTokens.flexBg : AppTokens.surface,
+        color: isAttached ? colors.flexBg : colors.surface,
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
         border: Border.all(
-          color: isAttached ? AppTokens.flexBorder : AppTokens.border,
+          color: isAttached ? colors.flexBorder : colors.border,
           width: isAttached ? 1.6 : 1.0,
         ),
       ),
@@ -288,10 +290,10 @@ class _ParkingCandidateCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   parking.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: AppTokens.textPrimary,
+                    color: colors.textPrimary,
                   ),
                 ),
               ),
@@ -300,73 +302,97 @@ class _ParkingCandidateCard extends StatelessWidget {
           const SizedBox(height: AppTokens.spaceXs + 2),
           Text(
             parking.feeSummary,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: AppTokens.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
           const SizedBox(height: AppTokens.spaceXs),
           Row(
             children: <Widget>[
-              const Icon(
+              Icon(
                 Icons.directions_walk_rounded,
                 size: 16,
-                color: AppTokens.primary,
+                color: colors.primary,
               ),
               const SizedBox(width: 4),
-              Text(
-                '도보 ${parking.walkingMetersToTarget}m · '
-                '약 ${parking.walkingMinutesToTarget}분',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppTokens.primary,
+              Expanded(
+                child: Text(
+                  '도보 ${parking.walkingMetersToTarget}m · '
+                  '약 ${parking.walkingMinutesToTarget}분',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: colors.primary,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppTokens.spaceMd),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: SizedBox(
-                  height: AppTokens.kMinDriverTouchHeight,
-                  child: OutlinedButton(
-                    onPressed: onAttach,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(
-                        0,
-                        AppTokens.kMinDriverTouchHeight,
-                      ),
-                    ),
-                    child: Text(isAttached ? '연결됨' : '이 주차장 연결'),
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppTokens.spaceSm),
-              Expanded(
-                flex: 2,
-                child: SizedBox(
-                  height: AppTokens.kMinDriverTouchHeight,
-                  child: ElevatedButton.icon(
-                    onPressed: onNavigate,
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(
-                        0,
-                        AppTokens.kMinDriverTouchHeight,
-                      ),
-                    ),
-                    icon: const Icon(Icons.navigation_rounded, size: 19),
-                    label: const Text(
-                      '이 주차장으로 길찾기',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+              final stackVertically =
+                  constraints.maxWidth < 390 || textScale > 1.15;
+
+              final attachButton = SizedBox(
+                height: AppTokens.kMinDriverTouchHeight,
+                child: OutlinedButton(
+                  onPressed: onAttach,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(
+                      0,
+                      AppTokens.kMinDriverTouchHeight,
                     ),
                   ),
+                  child: Text(
+                    isAttached ? '연결됨' : '이 주차장 연결',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-            ],
+              );
+
+              final navigateButton = SizedBox(
+                height: AppTokens.kMinDriverTouchHeight,
+                child: ElevatedButton.icon(
+                  onPressed: onNavigate,
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(
+                      0,
+                      AppTokens.kMinDriverTouchHeight,
+                    ),
+                  ),
+                  icon: const Icon(Icons.navigation_rounded, size: 19),
+                  label: const Text(
+                    '이 주차장으로 길찾기',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              );
+
+              if (stackVertically) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    navigateButton,
+                    const SizedBox(height: AppTokens.spaceSm),
+                    attachButton,
+                  ],
+                );
+              }
+
+              return Row(
+                children: <Widget>[
+                  Expanded(child: attachButton),
+                  const SizedBox(width: AppTokens.spaceSm),
+                  Expanded(flex: 2, child: navigateButton),
+                ],
+              );
+            },
           ),
         ],
       ),

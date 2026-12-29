@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/routes/app_routes.dart';
 import '../../core/state/trip_controller.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/timeline_event.dart';
@@ -34,10 +35,12 @@ class PlanBTriggerSheet extends ConsumerStatefulWidget {
     TimelineEvent? focusEvent,
     String? initialPrompt,
   }) {
+    final colors = AppColors.of(context);
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTokens.surface,
+      backgroundColor: colors.surface,
+      constraints: const BoxConstraints(maxWidth: 760),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppTokens.radiusLg),
@@ -125,217 +128,216 @@ class _PlanBTriggerSheetState extends ConsumerState<PlanBTriggerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final state = ref.watch(tripControllerProvider);
     final trip = state.activeTrip;
     final nextLock = _findNextLock(state.dayEvents);
     final viewInsets = MediaQuery.viewInsetsOf(context);
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.9;
 
     return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppTokens.spaceLg,
-          AppTokens.spaceMd,
-          AppTokens.spaceLg,
-          AppTokens.spaceLg + viewInsets.bottom,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppTokens.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppTokens.spaceMd),
-              Row(
-                children: <Widget>[
-                  const Icon(
-                    Icons.auto_awesome_rounded,
-                    color: AppTokens.primary,
-                    size: 24,
-                  ),
-                  const SizedBox(width: AppTokens.spaceSm),
-                  Expanded(
-                    child: Text(
-                      widget.focusEvent != null
-                          ? 'Plan B 수정 · ${widget.focusEvent!.title}'
-                          : '자연어 & 변수 리스케줄',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppTokens.textPrimary,
-                      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppTokens.spaceLg,
+            AppTokens.spaceMd,
+            AppTokens.spaceLg,
+            AppTokens.spaceLg + viewInsets.bottom,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colors.border,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
+                ),
+                const SizedBox(height: AppTokens.spaceMd),
+                Row(
+                  children: <Widget>[
+                    Icon(
+                      Icons.auto_awesome_rounded,
+                      color: colors.primary,
+                      size: 24,
+                    ),
+                    const SizedBox(width: AppTokens.spaceSm),
+                    Expanded(
+                      child: Text(
+                        widget.focusEvent != null
+                            ? 'Plan B 수정 · ${widget.focusEvent!.title}'
+                            : '자연어 & 변수 리스케줄',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppTokens.spaceMd),
+                if (trip != null) ...<Widget>[
+                  Wrap(
+                    spacing: AppTokens.spaceSm,
+                    runSpacing: AppTokens.spaceXs,
+                    children: <Widget>[
+                      _ConstraintPill(
+                        icon: Icons.directions_car_rounded,
+                        label: '차종: ${trip.vehicleClass.label}',
+                      ),
+                      _ConstraintPill(
+                        icon: Icons.radar_rounded,
+                        label: '반경 ${trip.searchRadiusKm.toStringAsFixed(0)}km',
+                      ),
+                      if (nextLock != null)
+                        _ConstraintPill(
+                          icon: Icons.lock_rounded,
+                          label:
+                              '다음 LOCK ${_formatTime(nextLock.startTime)} (${nextLock.title})',
+                          isHighlight: true,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: AppTokens.spaceMd),
                 ],
-              ),
-              const SizedBox(height: AppTokens.spaceMd),
-
-              // Active constraints summary pills
-              if (trip != null) ...<Widget>[
+                Wrap(
+                  spacing: AppTokens.spaceSm,
+                  runSpacing: AppTokens.spaceSm,
+                  children: <Widget>[
+                    for (final chip in TriggerVariableChip.values)
+                      if (chip != TriggerVariableChip.parkingAlternative)
+                        FilterChip(
+                          label: Text(chip.label),
+                          selected: state.selectedTriggers.contains(chip),
+                          selectedColor: colors.rainBg,
+                          checkmarkColor: colors.primary,
+                          onSelected: (_) => ref
+                              .read(tripControllerProvider.notifier)
+                              .toggleTrigger(chip),
+                        ),
+                  ],
+                ),
+                const SizedBox(height: AppTokens.spaceMd),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: TextField(
+                        controller: _promptController,
+                        maxLines: 3,
+                        minLines: 1,
+                        maxLength: 300,
+                        style: TextStyle(color: colors.textPrimary),
+                        decoration: InputDecoration(
+                          hintText: PlanBTriggerSheet.defaultExamplePrompt,
+                          hintStyle: TextStyle(color: colors.textMuted),
+                          filled: true,
+                          fillColor: colors.background,
+                          counterStyle: TextStyle(color: colors.textMuted),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: AppTokens.spaceMd,
+                            vertical: AppTokens.spaceMd,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppTokens.radiusMd),
+                            borderSide: BorderSide(color: colors.border),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppTokens.radiusMd),
+                            borderSide: BorderSide(color: colors.border),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppTokens.spaceSm),
+                    SizedBox(
+                      width: AppTokens.kMinDriverTouchHeight,
+                      height: AppTokens.kMinDriverTouchHeight,
+                      child: IconButton.filled(
+                        onPressed: _toggleVoiceSimulation,
+                        tooltip: _isVoiceActive ? '음성 입력 중지' : '음성 입력 시작',
+                        style: IconButton.styleFrom(
+                          backgroundColor: _isVoiceActive
+                              ? colors.marginCritical
+                              : colors.primary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppTokens.radiusMd),
+                          ),
+                        ),
+                        icon: Icon(
+                          _isVoiceActive
+                              ? Icons.mic_rounded
+                              : Icons.mic_none_rounded,
+                          color: colors.onPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppTokens.spaceSm),
                 Wrap(
                   spacing: AppTokens.spaceSm,
                   runSpacing: AppTokens.spaceXs,
                   children: <Widget>[
-                    _ConstraintPill(
-                      icon: Icons.directions_car_rounded,
-                      label: '차종: ${trip.vehicleClass.label}',
-                    ),
-                    _ConstraintPill(
-                      icon: Icons.radar_rounded,
-                      label: '반경 ${trip.searchRadiusKm.toStringAsFixed(0)}km',
-                    ),
-                    if (nextLock != null)
-                      _ConstraintPill(
-                        icon: Icons.lock_rounded,
-                        label:
-                            '다음 LOCK ${_formatTime(nextLock.startTime)} (${nextLock.title})',
-                        isHighlight: true,
+                    for (final prompt in PlanBTriggerSheet.quickExamplePrompts)
+                      ActionChip(
+                        label: Text(
+                          prompt,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: colors.textPrimary),
+                        ),
+                        onPressed: () => _applyExamplePrompt(prompt),
                       ),
                   ],
                 ),
-                const SizedBox(height: AppTokens.spaceMd),
-              ],
-
-              // Trigger chip toggles
-              Wrap(
-                spacing: AppTokens.spaceSm,
-                runSpacing: AppTokens.spaceSm,
-                children: <Widget>[
-                  for (final chip in TriggerVariableChip.values)
-                    if (chip != TriggerVariableChip.parkingAlternative)
-                      FilterChip(
-                        label: Text(chip.label),
-                        selected: state.selectedTriggers.contains(chip),
-                        selectedColor: AppTokens.rainBg,
-                        checkmarkColor: AppTokens.primary,
-                        onSelected: (_) => ref
-                            .read(tripControllerProvider.notifier)
-                            .toggleTrigger(chip),
-                      ),
+                if (state.inferencePhase != InferencePhase.idle) ...<Widget>[
+                  const SizedBox(height: AppTokens.spaceMd),
+                  _InferenceStatusBadge(phase: state.inferencePhase),
                 ],
-              ),
-              const SizedBox(height: AppTokens.spaceMd),
-
-              // Natural language input + voice simulation button
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(
-                    child: TextField(
-                      controller: _promptController,
-                      maxLines: 2,
-                      minLines: 1,
-                      decoration: InputDecoration(
-                        hintText: PlanBTriggerSheet.defaultExamplePrompt,
-                        filled: true,
-                        fillColor: AppTokens.background,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: AppTokens.spaceMd,
-                          vertical: AppTokens.spaceMd,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(AppTokens.radiusMd),
-                          borderSide:
-                              const BorderSide(color: AppTokens.border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(AppTokens.radiusMd),
-                          borderSide:
-                              const BorderSide(color: AppTokens.border),
-                        ),
+                const SizedBox(height: AppTokens.spaceLg),
+                SizedBox(
+                  height: AppTokens.kMinDriverTouchHeight,
+                  child: ElevatedButton.icon(
+                    onPressed: state.isLoading ? null : _submitDraft,
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(
+                        double.infinity,
+                        AppTokens.kMinDriverTouchHeight,
                       ),
+                    ),
+                    icon: state.isLoading
+                        ? SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: colors.onPrimary,
+                            ),
+                          )
+                        : const Icon(Icons.auto_fix_high_rounded),
+                    label: const Text(
+                      '패치 초안 만들기',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const SizedBox(width: AppTokens.spaceSm),
-                  SizedBox(
-                    width: AppTokens.kMinDriverTouchHeight,
-                    height: AppTokens.kMinDriverTouchHeight,
-                    child: IconButton.filled(
-                      onPressed: _toggleVoiceSimulation,
-                      tooltip: _isVoiceActive ? '음성 입력 중지' : '음성 입력 시작',
-                      style: IconButton.styleFrom(
-                        backgroundColor: _isVoiceActive
-                            ? AppTokens.marginCritical
-                            : AppTokens.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(AppTokens.radiusMd),
-                        ),
-                      ),
-                      icon: Icon(
-                        _isVoiceActive
-                            ? Icons.mic_rounded
-                            : Icons.mic_none_rounded,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppTokens.spaceSm),
-
-              // Quick example utterance chips
-              Wrap(
-                spacing: AppTokens.spaceSm,
-                runSpacing: AppTokens.spaceXs,
-                children: <Widget>[
-                  for (final prompt in PlanBTriggerSheet.quickExamplePrompts)
-                    ActionChip(
-                      label: Text(
-                        prompt,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      onPressed: () => _applyExamplePrompt(prompt),
-                    ),
-                ],
-              ),
-
-              // Live inference status badge
-              if (state.inferencePhase != InferencePhase.idle) ...<Widget>[
-                const SizedBox(height: AppTokens.spaceMd),
-                _InferenceStatusBadge(phase: state.inferencePhase),
-              ],
-
-              const SizedBox(height: AppTokens.spaceLg),
-
-              // Primary bottom CTA (>=54dp)
-              SizedBox(
-                height: AppTokens.kMinDriverTouchHeight,
-                child: ElevatedButton.icon(
-                  onPressed: state.isLoading ? null : _submitDraft,
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(
-                      double.infinity,
-                      AppTokens.kMinDriverTouchHeight,
-                    ),
-                  ),
-                  icon: state.isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.auto_fix_high_rounded),
-                  label: const Text('패치 초안 만들기'),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -369,8 +371,9 @@ class _ConstraintPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = isHighlight ? AppTokens.lockBg : AppTokens.surfaceMuted;
-    final fgColor = isHighlight ? AppTokens.lockText : AppTokens.textSecondary;
+    final colors = AppColors.of(context);
+    final bgColor = isHighlight ? colors.lockBg : colors.surfaceMuted;
+    final fgColor = isHighlight ? colors.lockText : colors.textSecondary;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -379,8 +382,8 @@ class _ConstraintPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         border: Border.all(
           color: isHighlight
-              ? AppTokens.lockBorder.withValues(alpha: 0.4)
-              : AppTokens.border,
+              ? colors.lockBorder.withValues(alpha: 0.4)
+              : colors.border,
         ),
       ),
       child: Row(
@@ -413,41 +416,42 @@ class _InferenceStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final (label, bgColor, fgColor, icon) = switch (phase) {
       InferencePhase.inferringOnDevice => (
           '온디바이스 모델 추론 중',
-          AppTokens.rainBg,
-          AppTokens.rainAccent,
+          colors.rainBg,
+          colors.rainAccent,
           Icons.memory_rounded,
         ),
       InferencePhase.validatingConstraints => (
           '제약 조건 검증 중',
-          AppTokens.flexBg,
-          AppTokens.flexBadge,
+          colors.flexBg,
+          colors.flexBadge,
           Icons.verified_user_outlined,
         ),
       InferencePhase.usingFallback => (
           '폴백 사용',
-          AppTokens.marginTightBg,
-          AppTokens.marginTight,
+          colors.marginTightBg,
+          colors.marginTight,
           Icons.shield_outlined,
         ),
       InferencePhase.completed => (
           '대안 생성 완료',
-          AppTokens.marginSafeBg,
-          AppTokens.marginSafe,
+          colors.marginSafeBg,
+          colors.marginSafe,
           Icons.check_circle_outline_rounded,
         ),
       InferencePhase.failedSafeKeep => (
           '폴백 사용',
-          AppTokens.lockBg,
-          AppTokens.lockText,
+          colors.lockBg,
+          colors.lockText,
           Icons.warning_amber_rounded,
         ),
       InferencePhase.idle => (
           '',
-          AppTokens.surfaceMuted,
-          AppTokens.textMuted,
+          colors.surfaceMuted,
+          colors.textMuted,
           Icons.hourglass_empty_rounded,
         ),
     };
@@ -467,12 +471,14 @@ class _InferenceStatusBadge extends StatelessWidget {
         children: <Widget>[
           Icon(icon, size: 18, color: fgColor),
           const SizedBox(width: AppTokens.spaceSm),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: fgColor,
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: fgColor,
+              ),
             ),
           ),
         ],

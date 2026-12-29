@@ -1,13 +1,12 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/timeline_event.dart';
 
 /// High-contrast, driver-friendly timeline event card (>=54dp touch targets).
-///
-/// Visually separates immutable `LOCK` bookings from flexible `FLEX` stops.
 class TimelineEventCard extends StatelessWidget {
   const TimelineEventCard({
     super.key,
@@ -24,9 +23,10 @@ class TimelineEventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final isLocked = event.isLocked;
-    final cardBg = isLocked ? AppTokens.lockBg : AppTokens.surface;
-    final borderColor = isLocked ? AppTokens.lockBorder : AppTokens.border;
+    final cardBg = isLocked ? colors.lockBg : colors.surface;
+    final borderColor = isLocked ? colors.lockBorder : colors.border;
     final timeRange =
         '${_formatTime(event.startTime)} – ${_formatTime(event.endTime)}';
 
@@ -47,7 +47,6 @@ class TimelineEventCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              // Top metadata row: LOCK/FLEX badge + time range + indoor/outdoor or source
               Wrap(
                 spacing: AppTokens.spaceSm,
                 runSpacing: AppTokens.spaceXs,
@@ -59,17 +58,15 @@ class TimelineEventCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
-                      color: isLocked
-                          ? AppTokens.lockText
-                          : AppTokens.textPrimary,
+                      color: isLocked ? colors.lockText : colors.textPrimary,
                     ),
                   ),
                   if (isLocked)
                     _MiniChip(
                       icon: Icons.mail_outline_rounded,
                       label: _sourceDisplayLabel(event.source),
-                      bgColor: Colors.white.withValues(alpha: 0.8),
-                      fgColor: AppTokens.lockText,
+                      bgColor: colors.chipOverlay,
+                      fgColor: colors.lockText,
                     )
                   else
                     _MiniChip(
@@ -77,23 +74,20 @@ class TimelineEventCard extends StatelessWidget {
                           ? Icons.roofing_rounded
                           : Icons.park_rounded,
                       label: event.isIndoor ? '실내' : '야외',
-                      bgColor: event.isIndoor
-                          ? AppTokens.rainBg
-                          : AppTokens.marginSafeBg,
+                      bgColor:
+                          event.isIndoor ? colors.rainBg : colors.marginSafeBg,
                       fgColor: event.isIndoor
-                          ? AppTokens.rainAccent
-                          : AppTokens.marginSafe,
+                          ? colors.rainAccent
+                          : colors.marginSafe,
                     ),
                   _MiniChip(
                     label: event.category.label,
-                    bgColor: AppTokens.surfaceMuted,
-                    fgColor: AppTokens.textSecondary,
+                    bgColor: colors.surfaceMuted,
+                    fgColor: colors.textSecondary,
                   ),
                 ],
               ),
               const SizedBox(height: AppTokens.spaceSm),
-
-              // Title & Subtitle
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -103,10 +97,10 @@ class TimelineEventCard extends StatelessWidget {
                       children: <Widget>[
                         Text(
                           event.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
-                            color: AppTokens.textPrimary,
+                            color: colors.textPrimary,
                             height: 1.25,
                           ),
                         ),
@@ -114,9 +108,9 @@ class TimelineEventCard extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             event.subtitle,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
-                              color: AppTokens.textSecondary,
+                              color: colors.textSecondary,
                             ),
                           ),
                         ],
@@ -127,22 +121,21 @@ class TimelineEventCard extends StatelessWidget {
                     IconButton(
                       onPressed: onQuickReplace,
                       tooltip: '빠른 교체',
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.swap_horiz_rounded,
-                        color: AppTokens.flexBadge,
+                        color: colors.flexBadge,
                       ),
                     ),
                 ],
               ),
-
               if (event.address.isNotEmpty) ...<Widget>[
                 const SizedBox(height: AppTokens.spaceXs),
                 Row(
                   children: <Widget>[
-                    const Icon(
+                    Icon(
                       Icons.place_outlined,
                       size: 16,
-                      color: AppTokens.textMuted,
+                      color: colors.textMuted,
                     ),
                     const SizedBox(width: 4),
                     Expanded(
@@ -150,17 +143,15 @@ class TimelineEventCard extends StatelessWidget {
                         event.address,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: AppTokens.textMuted,
+                          color: colors.textMuted,
                         ),
                       ),
                     ),
                   ],
                 ),
               ],
-
-              // LOCK restriction note
               if (isLocked) ...<Widget>[
                 const SizedBox(height: AppTokens.spaceSm),
                 Container(
@@ -170,18 +161,18 @@ class TimelineEventCard extends StatelessWidget {
                     vertical: AppTokens.spaceSm,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.75),
+                    color: colors.chipOverlay,
                     borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                     border: Border.all(
-                      color: AppTokens.lockBorder.withValues(alpha: 0.35),
+                      color: colors.lockBorder.withValues(alpha: 0.35),
                     ),
                   ),
                   child: Row(
                     children: <Widget>[
-                      const Icon(
+                      Icon(
                         Icons.lock_rounded,
                         size: 16,
-                        color: AppTokens.lockBadge,
+                        color: colors.lockBadge,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -189,10 +180,10 @@ class TimelineEventCard extends StatelessWidget {
                           event.reservationCode != null
                               ? '시간 고정 · 자동 변경 불가 (예약번호 ${event.reservationCode})'
                               : '시간 고정 · 자동 변경 불가',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: AppTokens.lockText,
+                            color: colors.lockText,
                           ),
                         ),
                       ),
@@ -200,8 +191,6 @@ class TimelineEventCard extends StatelessWidget {
                   ),
                 ),
               ],
-
-              // Attached backup parking chip
               if (event.attachedParking != null) ...<Widget>[
                 const SizedBox(height: AppTokens.spaceSm),
                 Container(
@@ -210,19 +199,19 @@ class TimelineEventCard extends StatelessWidget {
                     vertical: AppTokens.spaceXs + 2,
                   ),
                   decoration: BoxDecoration(
-                    color: AppTokens.flexBg,
+                    color: colors.flexBg,
                     borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                     border: Border.all(
-                      color: AppTokens.flexBorder.withValues(alpha: 0.35),
+                      color: colors.flexBorder.withValues(alpha: 0.35),
                     ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      const Icon(
+                      Icon(
                         Icons.local_parking_rounded,
                         size: 16,
-                        color: AppTokens.flexBadge,
+                        color: colors.flexBadge,
                       ),
                       const SizedBox(width: 6),
                       Flexible(
@@ -231,10 +220,10 @@ class TimelineEventCard extends StatelessWidget {
                           '(도보 ${event.attachedParking!.walkingMinutesToTarget}분)',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: AppTokens.flexText,
+                            color: colors.flexText,
                           ),
                         ),
                       ),
@@ -242,54 +231,77 @@ class TimelineEventCard extends StatelessWidget {
                   ),
                 ),
               ],
-
-              // Action buttons (>=54dp touch targets)
               const SizedBox(height: AppTokens.spaceMd),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: SizedBox(
-                      height: AppTokens.kMinDriverTouchHeight,
-                      child: ElevatedButton.icon(
-                        onPressed: onNavigate,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: isLocked
-                              ? AppTokens.lockBadge
-                              : AppTokens.primary,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size(
-                            0,
-                            AppTokens.kMinDriverTouchHeight,
-                          ),
-                        ),
-                        icon: const Icon(Icons.navigation_rounded, size: 20),
-                        label: const Text('길찾기'),
-                      ),
-                    ),
-                  ),
-                  if (!isLocked) ...<Widget>[
-                    const SizedBox(width: AppTokens.spaceSm),
-                    Expanded(
-                      child: SizedBox(
-                        height: AppTokens.kMinDriverTouchHeight,
-                        child: OutlinedButton.icon(
-                          onPressed: onOpenParking,
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(
-                              0,
-                              AppTokens.kMinDriverTouchHeight,
-                            ),
-                          ),
-                          icon: const Icon(
-                            Icons.local_parking_rounded,
-                            size: 20,
-                          ),
-                          label: const Text('주차 대안'),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+                  final stackVertically = !isLocked &&
+                      (constraints.maxWidth < 310 || textScale > 1.25);
+
+                  final navButton = SizedBox(
+                    height: AppTokens.kMinDriverTouchHeight,
+                    child: ElevatedButton.icon(
+                      onPressed: onNavigate,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor:
+                            isLocked ? colors.lockBadge : colors.primary,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(
+                          0,
+                          AppTokens.kMinDriverTouchHeight,
                         ),
                       ),
+                      icon: const Icon(Icons.navigation_rounded, size: 20),
+                      label: const Text(
+                        '길찾기',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ],
-                ],
+                  );
+
+                  if (isLocked) {
+                    return SizedBox(width: double.infinity, child: navButton);
+                  }
+
+                  final parkingButton = SizedBox(
+                    height: AppTokens.kMinDriverTouchHeight,
+                    child: OutlinedButton.icon(
+                      onPressed: onOpenParking,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(
+                          0,
+                          AppTokens.kMinDriverTouchHeight,
+                        ),
+                      ),
+                      icon: const Icon(Icons.local_parking_rounded, size: 20),
+                      label: const Text(
+                        '주차 대안',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  );
+
+                  if (stackVertically) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        navButton,
+                        const SizedBox(height: AppTokens.spaceSm),
+                        parkingButton,
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    children: <Widget>[
+                      Expanded(child: navButton),
+                      const SizedBox(width: AppTokens.spaceSm),
+                      Expanded(child: parkingButton),
+                    ],
+                  );
+                },
               ),
             ],
           ),
@@ -312,21 +324,21 @@ class TimelineEventCard extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: AppTokens.spaceLg),
         decoration: BoxDecoration(
-          color: AppTokens.flexBg,
+          color: colors.flexBg,
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-          border: Border.all(color: AppTokens.flexBorder),
+          border: Border.all(color: colors.flexBorder),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(Icons.swap_horiz_rounded, color: AppTokens.flexBadge),
-            SizedBox(width: 6),
+            Icon(Icons.swap_horiz_rounded, color: colors.flexBadge),
+            const SizedBox(width: 6),
             Text(
               'Plan B 교체',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: AppTokens.flexBadge,
+                color: colors.flexBadge,
               ),
             ),
           ],
@@ -359,10 +371,11 @@ class _TypeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: isLocked ? AppTokens.lockBadge : AppTokens.flexBadge,
+        color: isLocked ? colors.lockBadge : colors.flexBadge,
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       ),
       child: Row(
@@ -417,12 +430,16 @@ class _MiniChip extends StatelessWidget {
             Icon(icon, size: 13, color: fgColor),
             const SizedBox(width: 3),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: fgColor,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: fgColor,
+              ),
             ),
           ),
         ],

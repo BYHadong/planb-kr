@@ -62,10 +62,15 @@ class _PlanBAppState extends ConsumerState<PlanBApp> {
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = ref.watch(
+      tripControllerProvider.select((s) => s.themeMode),
+    );
     return MaterialApp.router(
       title: 'PlanB KR',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: themeMode,
       locale: const Locale('ko', 'KR'),
       supportedLocales: const <Locale>[
         Locale('ko', 'KR'),

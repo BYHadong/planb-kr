@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/travel_segment.dart';
@@ -17,8 +18,9 @@ class TravelConnectorRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final marginColor = _marginColor(segment.marginLevel);
-    final marginBg = _marginBgColor(segment.marginLevel);
+    final colors = AppColors.of(context);
+    final marginColor = _marginColor(colors, segment.marginLevel);
+    final marginBg = _marginBgColor(colors, segment.marginLevel);
     final bufferMinutes = segment.nextLockBufferMinutes;
 
     return Padding(
@@ -29,7 +31,6 @@ class TravelConnectorRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          // Vertical connector line
           SizedBox(
             width: 24,
             height: 44,
@@ -54,19 +55,21 @@ class TravelConnectorRow extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    const Icon(
+                    Icon(
                       Icons.directions_car_rounded,
                       size: 16,
-                      color: AppTokens.textSecondary,
+                      color: colors.textSecondary,
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      '${segment.distanceKm.toStringAsFixed(1)}km · '
-                      '차량 ${segment.driveMinutes}분',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppTokens.textSecondary,
+                    Flexible(
+                      child: Text(
+                        '${segment.distanceKm.toStringAsFixed(1)}km · '
+                        '차량 ${segment.driveMinutes}분',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: colors.textSecondary,
+                        ),
                       ),
                     ),
                   ],
@@ -75,17 +78,19 @@ class TravelConnectorRow extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      const Icon(
+                      Icon(
                         Icons.directions_walk_rounded,
                         size: 15,
-                        color: AppTokens.textMuted,
+                        color: colors.textMuted,
                       ),
                       const SizedBox(width: 2),
-                      Text(
-                        '도보 ${segment.walkBufferMinutes}분',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppTokens.textMuted,
+                      Flexible(
+                        child: Text(
+                          '도보 ${segment.walkBufferMinutes}분',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.textMuted,
+                          ),
                         ),
                       ),
                     ],
@@ -99,7 +104,8 @@ class TravelConnectorRow extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: marginBg,
                       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                      border: Border.all(color: marginColor.withValues(alpha: 0.5)),
+                      border:
+                          Border.all(color: marginColor.withValues(alpha: 0.5)),
                     ),
                     child: Text(
                       '반납 마감 여유 '
@@ -120,19 +126,19 @@ class TravelConnectorRow extends StatelessWidget {
     );
   }
 
-  static Color _marginColor(DeadlineMarginLevel level) {
+  static Color _marginColor(AppColors colors, DeadlineMarginLevel level) {
     return switch (level) {
-      DeadlineMarginLevel.safe => AppTokens.marginSafe,
-      DeadlineMarginLevel.tight => AppTokens.marginTight,
-      DeadlineMarginLevel.critical => AppTokens.marginCritical,
+      DeadlineMarginLevel.safe => colors.marginSafe,
+      DeadlineMarginLevel.tight => colors.marginTight,
+      DeadlineMarginLevel.critical => colors.marginCritical,
     };
   }
 
-  static Color _marginBgColor(DeadlineMarginLevel level) {
+  static Color _marginBgColor(AppColors colors, DeadlineMarginLevel level) {
     return switch (level) {
-      DeadlineMarginLevel.safe => AppTokens.marginSafeBg,
-      DeadlineMarginLevel.tight => AppTokens.marginTightBg,
-      DeadlineMarginLevel.critical => AppTokens.marginCriticalBg,
+      DeadlineMarginLevel.safe => colors.marginSafeBg,
+      DeadlineMarginLevel.tight => colors.marginTightBg,
+      DeadlineMarginLevel.critical => colors.marginCriticalBg,
     };
   }
 }
