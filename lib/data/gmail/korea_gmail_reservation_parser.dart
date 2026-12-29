@@ -128,6 +128,24 @@ class KoreaGmailReservationParser implements GmailReservationParserService {
     bool isFreeform = false,
   }) async {
     final stage1 = _runStage1(rawInput);
+
+    // Reject freeform inputs containing explicitly invalid calendar dates
+    // (e.g. "2026-02-31", "2026-04-31") or zero concrete reservation signals.
+    if (isFreeform) {
+      if (_containsInvalidCalendarDate(stage1.plainText)) {
+        return null;
+      }
+      final hasConcreteSignal = stage1.category != null ||
+          stage1.startTime != null ||
+          stage1.endTime != null ||
+          stage1.address != null ||
+          stage1.reservationCode != null ||
+          stage1.dateOnlyHint != null;
+      if (!hasConcreteSignal) {
+        return null;
+      }
+    }
+
     final missingFields = _computeMissingFields(stage1);
 
     var title = stage1.title;
@@ -304,8 +322,9 @@ class KoreaGmailReservationParser implements GmailReservationParserService {
         final hour = text.contains('저녁') ? 18 : 11;
         endTime = DateTime(nextDay.year, nextDay.month, nextDay.day, hour, 0);
       } else {
+        final nextDay = resolvedStart.add(const Duration(days: 1));
         endTime = category == EventCategory.accommodation
-            ? DateTime(resolvedStart.year, resolvedStart.month, resolvedStart.day + 1, 11, 0)
+            ? DateTime(nextDay.year, nextDay.month, nextDay.day, 11, 0)
             : DateTime(resolvedStart.year, resolvedStart.month, resolvedStart.day, 18, 0);
       }
     }
@@ -478,12 +497,39 @@ class KoreaGmailReservationParser implements GmailReservationParserService {
     return null;
   }
 
+  bool _isValidCalendarDate(int year, int month, int day) {
+    if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+    final dt = DateTime(year, month, day);
+    return dt.year == year && dt.month == month && dt.day == day;
+  }
+
+  bool _containsInvalidCalendarDate(String text) {
+    final normalized = text
+        .replaceAll('년', '-')
+        .replaceAll('월', '-')
+        .replaceAll('일', ' ')
+        .replaceAll('.', '-')
+        .replaceAll('/', '-');
+    final dateMatches = RegExp(r'\b(\d{4})\s*-\s*(\d{1,2})\s*-\s*(\d{1,2})\b')
+        .allMatches(normalized);
+    for (final m in dateMatches) {
+      final year = int.parse(m.group(1)!);
+      final month = int.parse(m.group(2)!);
+      final day = int.parse(m.group(3)!);
+      if (!_isValidCalendarDate(year, month, day)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   DateTime? _parseDateTime(String input) {
     final normalized = input
         .replaceAll('년', '-')
         .replaceAll('월', '-')
         .replaceAll('일', ' ')
-        .replaceAll('.', '-');
+        .replaceAll('.', '-')
+        .replaceAll('/', '-');
     final m = RegExp(r'(\d{4})\s*-\s*(\d{1,2})\s*-\s*(\d{1,2})\s+(\d{1,2}):(\d{2})')
         .firstMatch(normalized);
     if (m == null) return null;
@@ -492,7 +538,7 @@ class KoreaGmailReservationParser implements GmailReservationParserService {
     final day = int.parse(m.group(3)!);
     final hour = int.parse(m.group(4)!);
     final minute = int.parse(m.group(5)!);
-    if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) {
+    if (!_isValidCalendarDate(year, month, day) || hour > 23 || minute > 59) {
       return null;
     }
     return DateTime(year, month, day, hour, minute);
@@ -505,7 +551,7 @@ class KoreaGmailReservationParser implements GmailReservationParserService {
     final year = int.parse(m.group(1)!);
     final month = int.parse(m.group(2)!);
     final day = int.parse(m.group(3)!);
-    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    if (!_isValidCalendarDate(year, month, day)) return null;
     return DateTime(year, month, day);
   }
 

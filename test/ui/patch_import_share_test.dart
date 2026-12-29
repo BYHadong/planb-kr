@@ -104,6 +104,7 @@ class _FakeLlmService implements LlmPatchGeneratorService {
     required List<PlaceCandidate> filteredCandidates,
     required List<ParkingCandidate> nearbyParkings,
     TimelineEvent? focusEvent,
+    String? userPrompt,
   }) async {
     return const LlmPatchAttemptResult(
       rawJson: '{}',

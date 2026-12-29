@@ -108,7 +108,11 @@ class _PlanBTriggerSheetState extends ConsumerState<PlanBTriggerSheet> {
 
   Future<void> _submitDraft() async {
     final notifier = ref.read(tripControllerProvider.notifier);
-    await notifier.generatePlanBPatch(focusEvent: widget.focusEvent);
+    final rawPrompt = _promptController.text.trim();
+    await notifier.generatePlanBPatch(
+      focusEvent: widget.focusEvent,
+      userPrompt: rawPrompt.isEmpty ? null : rawPrompt,
+    );
     if (!mounted) return;
 
     final router = GoRouter.maybeOf(context);

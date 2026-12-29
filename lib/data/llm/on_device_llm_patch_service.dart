@@ -8,6 +8,7 @@ import '../../domain/models/place_candidate.dart';
 import '../../domain/models/timeline_event.dart';
 import '../../domain/models/trip_plan.dart';
 import '../../domain/repositories/service_contracts.dart';
+import '../../domain/services/korean_prompt_intent.dart';
 import '../../domain/validators/patch_schema_validator.dart';
 import '../../domain/validators/timeline_patch_validator.dart';
 
@@ -47,14 +48,24 @@ class OnDeviceLlmPatchService implements LlmPatchGeneratorService {
     required List<PlaceCandidate> filteredCandidates,
     required List<ParkingCandidate> nearbyParkings,
     TimelineEvent? focusEvent,
+    String? userPrompt,
   }) async {
+    final intent = KoreanPromptIntent.parse(userPrompt);
+    final effectiveTriggers = <TriggerVariableChip>{
+      ...triggers,
+      ...intent.triggers,
+    };
     final dayEvents = trip.eventsForDay(dayIndex);
     final requiresPlaceReplacement =
-        triggers.contains(TriggerVariableChip.rain) ||
-            triggers.contains(TriggerVariableChip.closedOrWait);
+        effectiveTriggers.contains(TriggerVariableChip.rain) ||
+            effectiveTriggers.contains(TriggerVariableChip.closedOrWait) ||
+            intent.preferredCategory != null;
 
     // 1. Pre-validate candidate pool before invoking any model.
-    if (requiresPlaceReplacement && filteredCandidates.isEmpty) {
+    if (requiresPlaceReplacement &&
+        !intent.requestsDrop &&
+        intent.shiftMinutes == null &&
+        filteredCandidates.isEmpty) {
       return const LlmPatchAttemptResult(
         rawJson: '',
         usedFallback: true,
@@ -67,10 +78,11 @@ class OnDeviceLlmPatchService implements LlmPatchGeneratorService {
       trip: trip,
       dayIndex: dayIndex,
       dayEvents: dayEvents,
-      triggers: triggers,
+      triggers: effectiveTriggers,
       filteredCandidates: filteredCandidates,
       nearbyParkings: nearbyParkings,
       focusEvent: focusEvent,
+      intent: intent,
     );
 
     final generator = onDeviceGenerator ??
@@ -78,10 +90,11 @@ class OnDeviceLlmPatchService implements LlmPatchGeneratorService {
               trip: trip,
               dayIndex: dayIndex,
               dayEvents: dayEvents,
-              triggers: triggers,
+              triggers: effectiveTriggers,
               filteredCandidates: filteredCandidates,
               nearbyParkings: nearbyParkings,
               focusEvent: focusEvent,
+              intent: intent,
             );
 
     // 2. Bounded on-device retry loop with validation error feedback.
@@ -102,7 +115,7 @@ class OnDeviceLlmPatchService implements LlmPatchGeneratorService {
         trip: trip,
         dayIndex: dayIndex,
         dayEvents: dayEvents,
-        triggers: triggers,
+        triggers: effectiveTriggers,
         filteredCandidates: filteredCandidates,
         nearbyParkings: nearbyParkings,
         usedFallback: false,
@@ -128,7 +141,7 @@ class OnDeviceLlmPatchService implements LlmPatchGeneratorService {
           trip: trip,
           dayIndex: dayIndex,
           dayEvents: dayEvents,
-          triggers: triggers,
+          triggers: effectiveTriggers,
           filteredCandidates: filteredCandidates,
           nearbyParkings: nearbyParkings,
           usedFallback: true,
@@ -197,12 +210,18 @@ class OnDeviceLlmPatchService implements LlmPatchGeneratorService {
     required List<PlaceCandidate> filteredCandidates,
     required List<ParkingCandidate> nearbyParkings,
     TimelineEvent? focusEvent,
+    required KoreanPromptIntent intent,
   }) {
     final payload = <String, dynamic>{
       'trip_id': trip.tripId,
       'day_index': dayIndex,
       'vehicle_class': trip.vehicleClass.name,
       'triggers': triggers.map((t) => t.label).toList(),
+      if (!intent.isEmpty) 'user_prompt': intent.sanitizedPrompt,
+      if (intent.preferredCategory != null)
+        'preferred_category': intent.preferredCategory!.name,
+      if (intent.shiftMinutes != null) 'shift_minutes': intent.shiftMinutes,
+      if (intent.requestsDrop) 'requests_drop': true,
       if (focusEvent != null) 'focus_event_id': focusEvent.id,
       'events': dayEvents
           .map(
@@ -250,6 +269,7 @@ class OnDeviceLlmPatchService implements LlmPatchGeneratorService {
     required List<PlaceCandidate> filteredCandidates,
     required List<ParkingCandidate> nearbyParkings,
     TimelineEvent? focusEvent,
+    required KoreanPromptIntent intent,
   }) {
     final now = _clock();
     final flexEvents = dayEvents.where((e) => !e.isLocked).toList();
@@ -264,18 +284,63 @@ class OnDeviceLlmPatchService implements LlmPatchGeneratorService {
       return flexEvents.firstOrNull;
     }
 
-    if (triggers.contains(TriggerVariableChip.rain) ||
-        triggers.contains(TriggerVariableChip.closedOrWait)) {
+    PlaceCandidate? pickCandidate() {
+      final needsIndoor = triggers.contains(TriggerVariableChip.rain);
+      final preferredCat = intent.preferredCategory;
+      if (preferredCat != null) {
+        if (needsIndoor) {
+          final indoorPreferred = filteredCandidates.firstWhereOrNull(
+            (c) => c.isIndoor && c.category == preferredCat,
+          );
+          if (indoorPreferred != null) return indoorPreferred;
+        }
+        final catMatch = filteredCandidates.firstWhereOrNull(
+          (c) => c.category == preferredCat,
+        );
+        if (catMatch != null) return catMatch;
+      }
+      if (needsIndoor) {
+        return filteredCandidates.firstWhereOrNull((c) => c.isIndoor) ??
+            filteredCandidates.firstOrNull;
+      }
+      return filteredCandidates.firstOrNull;
+    }
+
+    if (intent.requestsDrop && flexEvents.isNotEmpty) {
+      final target = (focusEvent != null && !focusEvent.isLocked)
+          ? focusEvent
+          : (List<TimelineEvent>.from(flexEvents)
+                ..sort((a, b) => a.priority.compareTo(b.priority)))
+              .first;
+      operations.add(<String, dynamic>{
+        'op': PatchOpType.dropEvent.wireName,
+        'target_event_id': target.id,
+        'reason': '사용자 요청으로 "${target.title}" 일정을 제외',
+      });
+    } else if (intent.shiftMinutes != null &&
+        flexEvents.isNotEmpty &&
+        intent.preferredCategory == null) {
+      final target = (focusEvent != null && !focusEvent.isLocked)
+          ? focusEvent
+          : flexEvents.first;
+      operations.add(<String, dynamic>{
+        'op': PatchOpType.shiftEvent.wireName,
+        'target_event_id': target.id,
+        'delta_minutes': intent.shiftMinutes,
+        'reason': '사용자 요청으로 ${intent.shiftMinutes}분 뒤로 이동',
+      });
+    } else if (triggers.contains(TriggerVariableChip.rain) ||
+        triggers.contains(TriggerVariableChip.closedOrWait) ||
+        intent.preferredCategory != null) {
       final target = pickReplaceTarget();
-      final candidate = triggers.contains(TriggerVariableChip.rain)
-          ? (filteredCandidates.firstWhereOrNull((c) => c.isIndoor) ??
-              filteredCandidates.firstOrNull)
-          : filteredCandidates.firstOrNull;
+      final candidate = pickCandidate();
 
       if (target != null && candidate != null) {
         final reason = triggers.contains(TriggerVariableChip.rain)
-            ? '우천으로 실내 일정(${candidate.name})으로 교체'
-            : '휴무/대기 이슈로 영업 중인 대안(${candidate.name})으로 교체';
+            ? '우천으로 실내 ${candidate.category.label}(${candidate.name})으로 교체'
+            : (intent.preferredCategory != null
+                ? '사용자 요청에 맞춰 ${candidate.category.label}(${candidate.name})으로 교체'
+                : '휴무/대기 이슈로 영업 중인 대안(${candidate.name})으로 교체');
         operations.add(<String, dynamic>{
           'op': PatchOpType.replaceEvent.wireName,
           'target_event_id': target.id,
@@ -285,9 +350,27 @@ class OnDeviceLlmPatchService implements LlmPatchGeneratorService {
       }
     }
 
+    if (intent.shiftMinutes != null &&
+        intent.preferredCategory != null &&
+        flexEvents.isNotEmpty) {
+      final alreadyTargeted =
+          operations.map((o) => o['target_event_id'] as String).toSet();
+      final shiftTarget = flexEvents
+          .firstWhereOrNull((e) => !alreadyTargeted.contains(e.id));
+      if (shiftTarget != null) {
+        operations.add(<String, dynamic>{
+          'op': PatchOpType.shiftEvent.wireName,
+          'target_event_id': shiftTarget.id,
+          'delta_minutes': intent.shiftMinutes,
+          'reason': '사용자 요청으로 ${intent.shiftMinutes}분 뒤로 이동',
+        });
+      }
+    }
+
     if (triggers.contains(TriggerVariableChip.parkingAlternative) &&
         nearbyParkings.isNotEmpty) {
-      final parkingTarget = focusEvent ?? flexEvents.firstOrNull ?? dayEvents.firstOrNull;
+      final parkingTarget =
+          focusEvent ?? flexEvents.firstOrNull ?? dayEvents.firstOrNull;
       final bestParking = nearbyParkings.first;
       if (parkingTarget != null) {
         operations.add(<String, dynamic>{
@@ -328,7 +411,9 @@ class OnDeviceLlmPatchService implements LlmPatchGeneratorService {
     final triggerLabels = triggers.map((t) => t.label).join(', ');
     final summary = operations.isEmpty
         ? '적용 가능한 Plan B 변경안이 없습니다.'
-        : '[$triggerLabels] 조건 반영 대안 ${operations.length}건';
+        : (triggerLabels.isEmpty
+            ? '사용자 요청 반영 대안 ${operations.length}건'
+            : '[$triggerLabels] 조건 반영 대안 ${operations.length}건');
 
     return jsonEncode(<String, dynamic>{
       'patch_id': 'patch_${now.millisecondsSinceEpoch}',

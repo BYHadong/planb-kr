@@ -68,6 +68,7 @@ abstract interface class LlmPatchGeneratorService {
     required List<PlaceCandidate> filteredCandidates,
     required List<ParkingCandidate> nearbyParkings,
     TimelineEvent? focusEvent,
+    String? userPrompt,
   });
 }
 

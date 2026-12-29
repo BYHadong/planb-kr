@@ -376,15 +376,24 @@ class _PatchReviewScreenState extends ConsumerState<PatchReviewScreen> {
                           : Colors.transparent,
                     ),
                     onPressed: () {
+                      final dropped = ref
+                          .read(tripControllerProvider.notifier)
+                          .applyRecommendedDropToPendingPatch();
                       setState(() {
                         _skipSelected = true;
                         _deadlineExtensionConfirmed = false;
                       });
+                      final updatedValidation =
+                          ref.read(tripControllerProvider).pendingValidation;
+                      final resolved = updatedValidation != null &&
+                          !updatedValidation.hasDeadlineOverrun;
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            recommendedDrop != null
-                                ? '"${recommendedDrop.title}" 스킵이 권장되었습니다. 기존 LOCK 일정은 유지됩니다.'
+                            dropped && recommendedDrop != null
+                                ? (resolved
+                                    ? '"${recommendedDrop.title}" 스킵이 반영되어 마감 여유가 확보되었습니다.'
+                                    : '"${recommendedDrop.title}" 스킵이 반영되었습니다. 기존 LOCK 일정은 유지됩니다.')
                                 : '스킵 선택: 기존 LOCK 일정은 변경하지 않습니다.',
                           ),
                         ),

@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/geo_coord.dart';
 import '../../domain/models/parking_candidate.dart';
+import '../../domain/models/patch_models.dart';
 import '../../domain/models/reservation_draft.dart';
 import '../../domain/models/sync_queue_item.dart';
 import '../../domain/models/timeline_event.dart';
 import '../../domain/models/trip_plan.dart';
 import '../../domain/repositories/service_contracts.dart';
 import '../../domain/services/candidate_pre_filter.dart';
+import '../../domain/services/korean_prompt_intent.dart';
 import '../../domain/services/patch_applier.dart';
 import '../../domain/validators/patch_schema_validator.dart';
 import '../../domain/validators/timeline_patch_validator.dart';
@@ -253,18 +255,27 @@ class TripController extends Notifier<TripState> {
   }
 
   /// Runs pre-filtering -> LLM/fallback patch generation -> schema & constraint validation.
-  Future<void> generatePlanBPatch({TimelineEvent? focusEvent}) async {
+  Future<void> generatePlanBPatch({
+    TimelineEvent? focusEvent,
+    String? userPrompt,
+  }) async {
     final trip = state.activeTrip;
     if (trip == null) return;
 
-    final triggers = state.selectedTriggers.isNotEmpty
-        ? state.selectedTriggers
-        : <TriggerVariableChip>{
-            if (state.forceRainSimulation || (state.weather?.isRainy ?? false))
-              TriggerVariableChip.rain
-            else
-              TriggerVariableChip.closedOrWait,
-          };
+    final intent = KoreanPromptIntent.parse(userPrompt);
+    final triggers = <TriggerVariableChip>{
+      ...state.selectedTriggers,
+      ...intent.triggers,
+    };
+    if (triggers.isEmpty) {
+      if (state.forceRainSimulation || (state.weather?.isRainy ?? false)) {
+        triggers.add(TriggerVariableChip.rain);
+      } else if (!intent.requestsDrop &&
+          intent.shiftMinutes == null &&
+          intent.preferredCategory == null) {
+        triggers.add(TriggerVariableChip.closedOrWait);
+      }
+    }
 
     final dayEvents = trip.eventsForDay(state.selectedDayIndex);
     final targetEvent = focusEvent ??
@@ -316,6 +327,7 @@ class TripController extends Notifier<TripState> {
         filteredCandidates: filteredPlaces,
         nearbyParkings: nearbyParkings,
         focusEvent: targetEvent,
+        userPrompt: intent.isEmpty ? null : intent.sanitizedPrompt,
       );
 
       state = state.copyWith(
@@ -369,6 +381,7 @@ class TripController extends Notifier<TripState> {
         inferencePhase: attempt.usedFallback
             ? InferencePhase.usingFallback
             : InferencePhase.completed,
+        selectedTriggers: triggers,
         filteredCandidates: filteredPlaces,
         nearbyParkings: nearbyParkings,
         pendingPatch: patchDoc,
@@ -384,6 +397,56 @@ class TripController extends Notifier<TripState> {
         errorMessage: '대안 생성 중 오류가 발생해 기존 일정을 유지합니다: $e',
       );
     }
+  }
+
+  /// Appends a `drop_event` for the validator's recommended FLEX event and re-validates.
+  ///
+  /// Never mutates `isLocked == true` (`LOCK`) events.
+  bool applyRecommendedDropToPendingPatch() {
+    final patch = state.pendingPatch;
+    final validation = state.pendingValidation;
+    final dropTarget = validation?.recommendedDropEvent;
+    if (patch == null ||
+        validation == null ||
+        dropTarget == null ||
+        dropTarget.isLocked) {
+      return false;
+    }
+
+    final remainingOps = patch.operations
+        .where((op) =>
+            !(op.targetEventId == dropTarget.id &&
+                op.op != PatchOpType.attachParking))
+        .toList();
+    final updatedOps = <PatchOperation>[
+      ...remainingOps,
+      PatchOperation(
+        op: PatchOpType.dropEvent,
+        targetEventId: dropTarget.id,
+        reason: '고정 일정 마감 준수를 위해 권장 스킵 반영',
+      ),
+    ];
+
+    final updatedPatch = patch.copyWith(
+      operations: updatedOps,
+      summary: '${patch.summary} · "${dropTarget.title}" 스킵 반영',
+    );
+    final revalidated = TimelinePatchValidator.validate(
+      dayEvents: state.dayEvents,
+      patch: updatedPatch,
+      allowedCandidates: state.filteredCandidates,
+      allowedParkings: state.nearbyParkings,
+    );
+
+    state = state.copyWith(
+      pendingPatch: updatedPatch,
+      pendingValidation: revalidated,
+      statusMessage: revalidated.hasDeadlineOverrun
+          ? '"${dropTarget.title}" 스킵이 반영되었지만 마감 초과가 남아 있습니다.'
+          : '"${dropTarget.title}" 스킵이 반영되어 마감 충돌이 해소되었습니다.',
+      errorMessage: null,
+    );
+    return true;
   }
 
   void clearPendingPatch() {
