@@ -1,0 +1,41 @@
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../core/state/trip_controller.dart';
+import '../data/gmail/korea_gmail_reservation_parser.dart';
+import '../data/llm/on_device_llm_patch_service.dart';
+import '../data/navigation/korea_navigation_launcher.dart';
+import '../data/public_data/kma_weather_service.dart';
+import '../data/public_data/public_parking_service.dart';
+import '../data/public_data/tour_api_place_service.dart';
+import '../data/share/gzip_share_snapshot_codec.dart';
+import '../data/storage/offline_sync_service_impl.dart';
+import '../data/storage/shared_prefs_timeline_storage.dart';
+
+/// Creates Riverpod provider overrides wiring all domain service contracts to
+/// their concrete on-device / public-data implementations.
+List<Override> appServiceOverrides(SharedPreferences prefs) {
+  return <Override>[
+    weatherServiceProvider.overrideWithValue(KmaWeatherService()),
+    placeCandidateServiceProvider.overrideWithValue(TourApiPlaceService()),
+    parkingCandidateServiceProvider.overrideWithValue(PublicParkingService()),
+    gmailReservationParserServiceProvider.overrideWithValue(
+      KoreaGmailReservationParser(),
+    ),
+    llmPatchGeneratorServiceProvider.overrideWithValue(
+      OnDeviceLlmPatchService(),
+    ),
+    timelineStorageServiceProvider.overrideWithValue(
+      SharedPrefsTimelineStorage(prefs: prefs),
+    ),
+    offlineSyncServiceProvider.overrideWithValue(
+      OfflineSyncServiceImpl(prefs: prefs),
+    ),
+    navigationLauncherServiceProvider.overrideWithValue(
+      KoreaNavigationLauncher(),
+    ),
+    shareSnapshotCodecServiceProvider.overrideWithValue(
+      const GzipShareSnapshotCodec(),
+    ),
+  ];
+}

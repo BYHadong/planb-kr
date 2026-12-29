@@ -1,0 +1,375 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/state/trip_controller.dart';
+import '../../core/theme/app_tokens.dart';
+import '../../domain/models/parking_candidate.dart';
+import '../../domain/models/timeline_event.dart';
+import '../widgets/nav_app_picker_sheet.dart';
+
+/// Modal bottom sheet showing nearby parking alternatives with the mandatory
+/// non-guaranteed occupancy disclaimer.
+class ParkingAlternativesSheet extends ConsumerStatefulWidget {
+  const ParkingAlternativesSheet({
+    super.key,
+    required this.targetEvent,
+    this.initialCandidates,
+  });
+
+  final TimelineEvent targetEvent;
+  final List<ParkingCandidate>? initialCandidates;
+
+  static Future<void> show(
+    BuildContext context, {
+    required TimelineEvent targetEvent,
+    List<ParkingCandidate>? initialCandidates,
+  }) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTokens.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppTokens.radiusLg),
+        ),
+      ),
+      builder: (_) => ParkingAlternativesSheet(
+        targetEvent: targetEvent,
+        initialCandidates: initialCandidates,
+      ),
+    );
+  }
+
+  @override
+  ConsumerState<ParkingAlternativesSheet> createState() =>
+      _ParkingAlternativesSheetState();
+}
+
+class _ParkingAlternativesSheetState
+    extends ConsumerState<ParkingAlternativesSheet> {
+  List<ParkingCandidate> _candidates = const <ParkingCandidate>[];
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialCandidates;
+    if (initial != null && initial.isNotEmpty) {
+      _candidates = initial;
+    } else {
+      _loadCandidates();
+    }
+  }
+
+  Future<void> _loadCandidates() async {
+    setState(() => _isLoading = true);
+    final results = await ref
+        .read(tripControllerProvider.notifier)
+        .fetchParkingsForEvent(widget.targetEvent);
+    if (!mounted) return;
+    setState(() {
+      _candidates = results;
+      _isLoading = false;
+    });
+  }
+
+  Future<void> _attachParking(ParkingCandidate parking) async {
+    await ref.read(tripControllerProvider.notifier).attachParkingToEvent(
+          eventId: widget.targetEvent.id,
+          parking: parking,
+        );
+    if (!mounted) return;
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _navigateToParking(ParkingCandidate parking) async {
+    final navApp = await NavAppPickerSheet.show(
+      context,
+      destinationName: parking.name,
+    );
+    if (navApp == null || !mounted) return;
+
+    await ref.read(tripControllerProvider.notifier).launchNavigation(
+          appType: navApp,
+          event: widget.targetEvent.copyWith(attachedParking: parking),
+        );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(tripControllerProvider);
+    final effectiveList =
+        _candidates.isNotEmpty ? _candidates : state.nearbyParkings;
+
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppTokens.spaceLg,
+            AppTokens.spaceMd,
+            AppTokens.spaceLg,
+            AppTokens.spaceLg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppTokens.border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppTokens.spaceMd),
+              Row(
+                children: <Widget>[
+                  const Icon(
+                    Icons.local_parking_rounded,
+                    color: AppTokens.primary,
+                    size: 24,
+                  ),
+                  const SizedBox(width: AppTokens.spaceSm),
+                  Expanded(
+                    child: Text(
+                      '근처 주차장 후보 · ${widget.targetEvent.title}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppTokens.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppTokens.spaceMd),
+
+              // Mandatory disclaimer banner
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppTokens.spaceMd),
+                decoration: BoxDecoration(
+                  color: AppTokens.marginTightBg,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                  border: Border.all(
+                    color: AppTokens.marginTight.withValues(alpha: 0.6),
+                  ),
+                ),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 20,
+                      color: AppTokens.marginTight,
+                    ),
+                    SizedBox(width: AppTokens.spaceSm),
+                    Expanded(
+                      child: Text(
+                        ParkingCandidate.occupancyDisclaimer,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppTokens.marginTight,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppTokens.spaceMd),
+
+              if (_isLoading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppTokens.spaceXl),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (effectiveList.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppTokens.spaceXl),
+                  child: Center(
+                    child: Text(
+                      '조건에 맞는 인근 주차장 후보가 없습니다.',
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: AppTokens.textSecondary,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: effectiveList.length,
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(height: AppTokens.spaceMd),
+                    itemBuilder: (context, index) {
+                      final parking = effectiveList[index];
+                      return _ParkingCandidateCard(
+                        parking: parking,
+                        isAttached:
+                            widget.targetEvent.attachedParking?.id == parking.id,
+                        onAttach: () => _attachParking(parking),
+                        onNavigate: () => _navigateToParking(parking),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ParkingCandidateCard extends StatelessWidget {
+  const _ParkingCandidateCard({
+    required this.parking,
+    required this.isAttached,
+    required this.onAttach,
+    required this.onNavigate,
+  });
+
+  final ParkingCandidate parking;
+  final bool isAttached;
+  final VoidCallback onAttach;
+  final VoidCallback onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    final badgeBg =
+        parking.isPublic ? AppTokens.marginSafeBg : AppTokens.surfaceMuted;
+    final badgeFg =
+        parking.isPublic ? AppTokens.marginSafe : AppTokens.textSecondary;
+
+    return Container(
+      padding: const EdgeInsets.all(AppTokens.spaceMd),
+      decoration: BoxDecoration(
+        color: isAttached ? AppTokens.flexBg : AppTokens.surface,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(
+          color: isAttached ? AppTokens.flexBorder : AppTokens.border,
+          width: isAttached ? 1.6 : 1.0,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                ),
+                child: Text(
+                  parking.isPublic ? '공영' : '유료',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: badgeFg,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppTokens.spaceSm),
+              Expanded(
+                child: Text(
+                  parking.name,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppTokens.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.spaceXs + 2),
+          Text(
+            parking.feeSummary,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppTokens.textSecondary,
+            ),
+          ),
+          const SizedBox(height: AppTokens.spaceXs),
+          Row(
+            children: <Widget>[
+              const Icon(
+                Icons.directions_walk_rounded,
+                size: 16,
+                color: AppTokens.primary,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                '도보 ${parking.walkingMetersToTarget}m · '
+                '약 ${parking.walkingMinutesToTarget}분',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppTokens.primary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.spaceMd),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: SizedBox(
+                  height: AppTokens.kMinDriverTouchHeight,
+                  child: OutlinedButton(
+                    onPressed: onAttach,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(
+                        0,
+                        AppTokens.kMinDriverTouchHeight,
+                      ),
+                    ),
+                    child: Text(isAttached ? '연결됨' : '이 주차장 연결'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppTokens.spaceSm),
+              Expanded(
+                flex: 2,
+                child: SizedBox(
+                  height: AppTokens.kMinDriverTouchHeight,
+                  child: ElevatedButton.icon(
+                    onPressed: onNavigate,
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(
+                        0,
+                        AppTokens.kMinDriverTouchHeight,
+                      ),
+                    ),
+                    icon: const Icon(Icons.navigation_rounded, size: 19),
+                    label: const Text(
+                      '이 주차장으로 길찾기',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

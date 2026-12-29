@@ -1,0 +1,666 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../domain/models/enums.dart';
+import '../../domain/models/geo_coord.dart';
+import '../../domain/models/parking_candidate.dart';
+import '../../domain/models/reservation_draft.dart';
+import '../../domain/models/sync_queue_item.dart';
+import '../../domain/models/timeline_event.dart';
+import '../../domain/models/trip_plan.dart';
+import '../../domain/repositories/service_contracts.dart';
+import '../../domain/services/candidate_pre_filter.dart';
+import '../../domain/services/patch_applier.dart';
+import '../../domain/validators/patch_schema_validator.dart';
+import '../../domain/validators/timeline_patch_validator.dart';
+import 'trip_state.dart';
+
+// ---------------------------------------------------------------------------
+// Injectable Service Providers (overridden at app root or in tests)
+// ---------------------------------------------------------------------------
+
+final weatherServiceProvider = Provider<WeatherService>(
+  (ref) => throw UnimplementedError('weatherServiceProvider must be overridden'),
+);
+
+final placeCandidateServiceProvider = Provider<PlaceCandidateService>(
+  (ref) => throw UnimplementedError(
+    'placeCandidateServiceProvider must be overridden',
+  ),
+);
+
+final parkingCandidateServiceProvider = Provider<ParkingCandidateService>(
+  (ref) => throw UnimplementedError(
+    'parkingCandidateServiceProvider must be overridden',
+  ),
+);
+
+final gmailReservationParserServiceProvider =
+    Provider<GmailReservationParserService>(
+  (ref) => throw UnimplementedError(
+    'gmailReservationParserServiceProvider must be overridden',
+  ),
+);
+
+final llmPatchGeneratorServiceProvider = Provider<LlmPatchGeneratorService>(
+  (ref) => throw UnimplementedError(
+    'llmPatchGeneratorServiceProvider must be overridden',
+  ),
+);
+
+final timelineStorageServiceProvider = Provider<TimelineStorageService>(
+  (ref) => throw UnimplementedError(
+    'timelineStorageServiceProvider must be overridden',
+  ),
+);
+
+final offlineSyncServiceProvider = Provider<OfflineSyncService>(
+  (ref) =>
+      throw UnimplementedError('offlineSyncServiceProvider must be overridden'),
+);
+
+final navigationLauncherServiceProvider = Provider<NavigationLauncherService>(
+  (ref) => throw UnimplementedError(
+    'navigationLauncherServiceProvider must be overridden',
+  ),
+);
+
+final shareSnapshotCodecServiceProvider = Provider<ShareSnapshotCodecService>(
+  (ref) => throw UnimplementedError(
+    'shareSnapshotCodecServiceProvider must be overridden',
+  ),
+);
+
+// ---------------------------------------------------------------------------
+// Trip Controller Provider
+// ---------------------------------------------------------------------------
+
+final tripControllerProvider = NotifierProvider<TripController, TripState>(
+  TripController.new,
+);
+
+/// Authoritative Riverpod controller coordinating domain logic and UI state.
+class TripController extends Notifier<TripState> {
+  @override
+  TripState build() => const TripState();
+
+  WeatherService get _weatherService => ref.read(weatherServiceProvider);
+  PlaceCandidateService get _placeService =>
+      ref.read(placeCandidateServiceProvider);
+  ParkingCandidateService get _parkingService =>
+      ref.read(parkingCandidateServiceProvider);
+  GmailReservationParserService get _gmailService =>
+      ref.read(gmailReservationParserServiceProvider);
+  LlmPatchGeneratorService get _llmService =>
+      ref.read(llmPatchGeneratorServiceProvider);
+  TimelineStorageService get _storageService =>
+      ref.read(timelineStorageServiceProvider);
+  OfflineSyncService get _syncService => ref.read(offlineSyncServiceProvider);
+  NavigationLauncherService get _navService =>
+      ref.read(navigationLauncherServiceProvider);
+  ShareSnapshotCodecService get _shareCodec =>
+      ref.read(shareSnapshotCodecServiceProvider);
+
+  /// Loads persisted trip/undo snapshot (or saves [fallbackTrip]) and refreshes weather.
+  Future<void> initialize({TripPlan? fallbackTrip}) async {
+    state = state.copyWith(isLoading: true, errorMessage: null);
+    try {
+      var trip = await _storageService.loadActiveTrip();
+      if (trip == null && fallbackTrip != null) {
+        trip = fallbackTrip;
+        await _storageService.saveActiveTrip(trip);
+      }
+      final undo = await _storageService.loadUndoSnapshot();
+      final pendingItems = await _syncService.getPendingItems();
+
+      state = state.copyWith(
+        activeTrip: trip,
+        undoSnapshot: undo,
+        selectedDayIndex: 0,
+        pendingSyncCount: pendingItems.length,
+        isLoading: false,
+      );
+
+      if (trip != null) {
+        await refreshWeather();
+      }
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: '여행 데이터를 불러오지 못했습니다: $e',
+      );
+    }
+  }
+
+  /// Replaces the active trip in state and persists it locally.
+  Future<void> loadTrip(TripPlan trip) async {
+    await _storageService.saveActiveTrip(trip);
+    state = state.copyWith(
+      activeTrip: trip,
+      selectedDayIndex: 0,
+      pendingPatch: null,
+      pendingValidation: null,
+      statusMessage: '"${trip.title}" 일정을 불러왔습니다.',
+      errorMessage: null,
+    );
+    await refreshWeather();
+  }
+
+  void selectDay(int dayIndex) {
+    final trip = state.activeTrip;
+    if (trip == null) return;
+    final clamped = dayIndex.clamp(0, trip.totalDays - 1);
+    state = state.copyWith(
+      selectedDayIndex: clamped,
+      pendingPatch: null,
+      pendingValidation: null,
+      nearbyParkings: const <ParkingCandidate>[],
+    );
+  }
+
+  Future<void> refreshWeather() async {
+    final trip = state.activeTrip;
+    if (trip == null) return;
+    try {
+      final snapshot = await _weatherService.fetchCurrentWeather(
+        regionCode: trip.regionCode,
+        forceRainSimulation: state.forceRainSimulation,
+      );
+      final updatedTriggers = Set<TriggerVariableChip>.from(
+        state.selectedTriggers,
+      );
+      if (snapshot.isRainy) {
+        updatedTriggers.add(TriggerVariableChip.rain);
+      }
+      state = state.copyWith(
+        weather: snapshot,
+        selectedTriggers: updatedTriggers,
+      );
+    } catch (e) {
+      state = state.copyWith(
+        errorMessage: '날씨 정보를 가져오지 못했습니다: $e',
+      );
+    }
+  }
+
+  Future<void> toggleRainSimulation() async {
+    final nextRain = !state.forceRainSimulation;
+    final nextTriggers = Set<TriggerVariableChip>.from(state.selectedTriggers);
+    if (nextRain) {
+      nextTriggers.add(TriggerVariableChip.rain);
+    } else {
+      nextTriggers.remove(TriggerVariableChip.rain);
+    }
+    state = state.copyWith(
+      forceRainSimulation: nextRain,
+      selectedTriggers: nextTriggers,
+      statusMessage: nextRain ? '비 옴 시뮬레이션이 켜졌습니다.' : '비 옴 시뮬레이션이 해제되었습니다.',
+    );
+    await refreshWeather();
+  }
+
+  Future<void> toggleOnline() async {
+    final nextOnline = !state.isOnline;
+    state = state.copyWith(
+      isOnline: nextOnline,
+      statusMessage: nextOnline ? '온라인 모드로 전환되었습니다.' : '오프라인 모드로 전환되었습니다.',
+    );
+    if (nextOnline) {
+      await flushSyncQueue();
+    }
+  }
+
+  void toggleTrigger(TriggerVariableChip chip) {
+    final next = Set<TriggerVariableChip>.from(state.selectedTriggers);
+    if (!next.add(chip)) {
+      next.remove(chip);
+    }
+    state = state.copyWith(selectedTriggers: next);
+  }
+
+  void setTriggers(Set<TriggerVariableChip> triggers) {
+    state = state.copyWith(
+      selectedTriggers: Set<TriggerVariableChip>.from(triggers),
+    );
+  }
+
+  Future<void> updateVehicleClass(VehicleSizeClass vehicleClass) async {
+    final trip = state.activeTrip;
+    if (trip == null) return;
+    final updated = trip.copyWith(
+      vehicleClass: vehicleClass,
+      updatedAt: DateTime.now(),
+    );
+    await _storageService.saveActiveTrip(updated);
+    state = state.copyWith(
+      activeTrip: updated,
+      statusMessage: '차량 크기가 "${vehicleClass.label}"(으)로 변경되었습니다.',
+    );
+  }
+
+  Future<void> updateSearchRadius(double radiusKm) async {
+    final trip = state.activeTrip;
+    if (trip == null) return;
+    final clamped = radiusKm.clamp(1.0, 50.0);
+    final updated = trip.copyWith(
+      searchRadiusKm: clamped,
+      updatedAt: DateTime.now(),
+    );
+    await _storageService.saveActiveTrip(updated);
+    state = state.copyWith(
+      activeTrip: updated,
+      statusMessage: '탐색 반경이 ${clamped.toStringAsFixed(0)}km로 설정되었습니다.',
+    );
+  }
+
+  /// Runs pre-filtering -> LLM/fallback patch generation -> schema & constraint validation.
+  Future<void> generatePlanBPatch({TimelineEvent? focusEvent}) async {
+    final trip = state.activeTrip;
+    if (trip == null) return;
+
+    final triggers = state.selectedTriggers.isNotEmpty
+        ? state.selectedTriggers
+        : <TriggerVariableChip>{
+            if (state.forceRainSimulation || (state.weather?.isRainy ?? false))
+              TriggerVariableChip.rain
+            else
+              TriggerVariableChip.closedOrWait,
+          };
+
+    final dayEvents = trip.eventsForDay(state.selectedDayIndex);
+    final targetEvent = focusEvent ??
+        dayEvents.cast<TimelineEvent?>().firstWhere(
+              (e) => e != null && !e.isLocked,
+              orElse: () => null,
+            );
+    final referenceCoord = targetEvent?.coord ??
+        (dayEvents.isNotEmpty
+            ? dayEvents.first.coord
+            : const GeoCoord(lat: 33.4996, lng: 126.5312));
+    final referenceTime = targetEvent?.startTime ??
+        (dayEvents.isNotEmpty ? dayEvents.first.startTime : DateTime.now());
+
+    state = state.copyWith(
+      isLoading: true,
+      inferencePhase: InferencePhase.inferringOnDevice,
+      errorMessage: null,
+      statusMessage: null,
+      pendingPatch: null,
+      pendingValidation: null,
+    );
+
+    try {
+      final allPlaces =
+          await _placeService.fetchCandidates(regionCode: trip.regionCode);
+      final filteredPlaces = CandidatePreFilter.filterPlaces(
+        candidates: allPlaces,
+        dayEvents: dayEvents,
+        referenceCoord: referenceCoord,
+        vehicleClass: trip.vehicleClass,
+        searchRadiusKm: trip.searchRadiusKm,
+        triggers: triggers,
+        referenceTime: referenceTime,
+        targetEvent: targetEvent,
+      );
+
+      final nearbyParkings = await _parkingService.fetchParkingsNear(
+        targetCoord: filteredPlaces.isNotEmpty
+            ? filteredPlaces.first.coord
+            : referenceCoord,
+        vehicleClass: trip.vehicleClass,
+      );
+
+      final attempt = await _llmService.generatePatch(
+        trip: trip,
+        dayIndex: state.selectedDayIndex,
+        triggers: triggers,
+        filteredCandidates: filteredPlaces,
+        nearbyParkings: nearbyParkings,
+        focusEvent: targetEvent,
+      );
+
+      state = state.copyWith(
+        inferencePhase: InferencePhase.validatingConstraints,
+      );
+
+      final schemaResult = PatchSchemaValidator.validateRawJson(
+        attempt.rawJson,
+        fallbackTripId: trip.tripId,
+        fallbackDayIndex: state.selectedDayIndex,
+        fallbackTriggers: triggers.toList(),
+        usedFallback: attempt.usedFallback,
+      );
+
+      if (!schemaResult.isValid || schemaResult.document == null) {
+        state = state.copyWith(
+          isLoading: false,
+          inferencePhase: InferencePhase.failedSafeKeep,
+          filteredCandidates: filteredPlaces,
+          nearbyParkings: nearbyParkings,
+          errorMessage:
+              '대안 형식이 올바르지 않아 기존 일정을 유지합니다: ${schemaResult.errors.join(', ')}',
+        );
+        return;
+      }
+
+      final patchDoc = schemaResult.document!;
+      final validation = TimelinePatchValidator.validate(
+        dayEvents: dayEvents,
+        patch: patchDoc,
+        allowedCandidates: filteredPlaces,
+        allowedParkings: nearbyParkings,
+      );
+
+      if (!validation.isValid) {
+        state = state.copyWith(
+          isLoading: false,
+          inferencePhase: InferencePhase.failedSafeKeep,
+          filteredCandidates: filteredPlaces,
+          nearbyParkings: nearbyParkings,
+          pendingPatch: patchDoc,
+          pendingValidation: validation,
+          errorMessage:
+              '일정 제약 검증에 실패하여 기존 일정을 유지합니다: ${validation.errors.join(', ')}',
+        );
+        return;
+      }
+
+      state = state.copyWith(
+        isLoading: false,
+        inferencePhase: attempt.usedFallback
+            ? InferencePhase.usingFallback
+            : InferencePhase.completed,
+        filteredCandidates: filteredPlaces,
+        nearbyParkings: nearbyParkings,
+        pendingPatch: patchDoc,
+        pendingValidation: validation,
+        statusMessage: attempt.usedFallback
+            ? '로컬 규칙 기반으로 Plan B 대안을 준비했습니다.'
+            : 'Plan B 대안 검토가 준비되었습니다.',
+      );
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        inferencePhase: InferencePhase.failedSafeKeep,
+        errorMessage: '대안 생성 중 오류가 발생해 기존 일정을 유지합니다: $e',
+      );
+    }
+  }
+
+  void clearPendingPatch() {
+    state = state.copyWith(
+      pendingPatch: null,
+      pendingValidation: null,
+      inferencePhase: InferencePhase.idle,
+    );
+  }
+
+  Future<bool> applyPendingPatch({bool allowDeadlineOverrun = false}) async {
+    final trip = state.activeTrip;
+    final validation = state.pendingValidation;
+    if (trip == null || validation == null) return false;
+
+    try {
+      final result = PatchApplier.applyValidatedPatch(
+        currentPlan: trip,
+        dayIndex: state.selectedDayIndex,
+        validation: validation,
+        allowDeadlineOverrun: allowDeadlineOverrun,
+      );
+
+      await _storageService.saveUndoSnapshot(result.undoSnapshot);
+      await _storageService.saveActiveTrip(result.updatedPlan);
+
+      await _enqueueSyncTask(
+        SyncTaskType.calendarPush,
+        <String, dynamic>{
+          'tripId': result.updatedPlan.tripId,
+          'dayIndex': state.selectedDayIndex,
+          'patchId': state.pendingPatch?.patchId ?? '',
+        },
+      );
+
+      state = state.copyWith(
+        activeTrip: result.updatedPlan,
+        undoSnapshot: result.undoSnapshot,
+        pendingPatch: null,
+        pendingValidation: null,
+        inferencePhase: InferencePhase.idle,
+        statusMessage: 'Plan B 일정이 적용되었습니다.',
+        errorMessage: null,
+      );
+      return true;
+    } on StateError catch (e) {
+      state = state.copyWith(errorMessage: e.message);
+      return false;
+    }
+  }
+
+  Future<void> undoLastPatch() async {
+    final snapshot = state.undoSnapshot;
+    if (snapshot == null) return;
+    await _storageService.saveActiveTrip(snapshot);
+    await _storageService.saveUndoSnapshot(null);
+    state = state.copyWith(
+      activeTrip: snapshot,
+      undoSnapshot: null,
+      statusMessage: '이전 일정으로 되돌렸습니다.',
+      errorMessage: null,
+    );
+  }
+
+  Future<void> scanGmailSamples() async {
+    final existing = state.activeTrip?.events ?? const <TimelineEvent>[];
+    state = state.copyWith(isLoading: true, errorMessage: null);
+    try {
+      final drafts =
+          await _gmailService.scanSampleInbox(existingEvents: existing);
+      state = state.copyWith(
+        isLoading: false,
+        reservationDrafts: drafts,
+        statusMessage: '예약 메일 ${drafts.length}건을 불러왔습니다.',
+      );
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: '예약 메일 스캔에 실패했습니다: $e',
+      );
+    }
+  }
+
+  Future<ReservationDraft?> parseFreeformReservation(String rawText) async {
+    final existing = state.activeTrip?.events ?? const <TimelineEvent>[];
+    state = state.copyWith(isLoading: true, errorMessage: null);
+    try {
+      final draft = await _gmailService.parseFreeformText(
+        rawText: rawText,
+        existingEvents: existing,
+      );
+      if (draft != null) {
+        state = state.copyWith(
+          isLoading: false,
+          reservationDrafts: <ReservationDraft>[
+            draft,
+            ...state.reservationDrafts,
+          ],
+          statusMessage: '"${draft.title}" 예약 초안을 추가했습니다.',
+        );
+      } else {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: '텍스트에서 예약 정보를 추출하지 못했습니다.',
+        );
+      }
+      return draft;
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: '예약 텍스트 분석에 실패했습니다: $e',
+      );
+      return null;
+    }
+  }
+
+  void toggleDraftSelection(String draftId) {
+    final updated = state.reservationDrafts.map((draft) {
+      if (draft.id != draftId) return draft;
+      return draft.copyWith(selectedForLock: !draft.selectedForLock);
+    }).toList();
+    state = state.copyWith(reservationDrafts: updated);
+  }
+
+  Future<int> confirmSelectedDraftsAsLocks() async {
+    final trip = state.activeTrip;
+    if (trip == null) return 0;
+
+    final selected = state.reservationDrafts
+        .where((d) => d.selectedForLock && !d.isDuplicate)
+        .toList();
+    if (selected.isEmpty) return 0;
+
+    final newEvents = List<TimelineEvent>.from(trip.events);
+    VehicleSizeClass nextVehicleClass = trip.vehicleClass;
+
+    for (final draft in selected) {
+      final dayOffset = draft.startTime
+          .difference(
+            DateTime(
+              trip.startDate.year,
+              trip.startDate.month,
+              trip.startDate.day,
+            ),
+          )
+          .inDays;
+      final clampedDay = dayOffset.clamp(0, trip.totalDays - 1);
+      newEvents.add(draft.toLockedEvent(dayIndex: clampedDay));
+      if (draft.detectedVehicleClass != null) {
+        nextVehicleClass = draft.detectedVehicleClass!;
+      }
+    }
+
+    newEvents.sort((a, b) {
+      final dayCmp = a.dayIndex.compareTo(b.dayIndex);
+      if (dayCmp != 0) return dayCmp;
+      return a.startTime.compareTo(b.startTime);
+    });
+
+    final updatedTrip = trip.copyWith(
+      events: newEvents,
+      vehicleClass: nextVehicleClass,
+      updatedAt: DateTime.now(),
+    );
+
+    await _storageService.saveUndoSnapshot(trip);
+    await _storageService.saveActiveTrip(updatedTrip);
+
+    state = state.copyWith(
+      activeTrip: updatedTrip,
+      undoSnapshot: trip,
+      reservationDrafts: const <ReservationDraft>[],
+      statusMessage: '선택한 예약 ${selected.length}건을 LOCK 일정으로 고정했습니다.',
+    );
+    return selected.length;
+  }
+
+  Future<List<ParkingCandidate>> fetchParkingsForEvent(
+    TimelineEvent event,
+  ) async {
+    final trip = state.activeTrip;
+    final vehicleClass = trip?.vehicleClass ?? VehicleSizeClass.sedan;
+    try {
+      final list = await _parkingService.fetchParkingsNear(
+        targetCoord: event.coord,
+        vehicleClass: vehicleClass,
+      );
+      state = state.copyWith(nearbyParkings: list);
+      return list;
+    } catch (e) {
+      state = state.copyWith(
+        errorMessage: '인근 주차장 정보를 불러오지 못했습니다: $e',
+      );
+      return const <ParkingCandidate>[];
+    }
+  }
+
+  Future<void> attachParkingToEvent({
+    required String eventId,
+    required ParkingCandidate parking,
+  }) async {
+    final trip = state.activeTrip;
+    if (trip == null) return;
+
+    final updatedEvents = trip.events.map((e) {
+      if (e.id != eventId) return e;
+      return e.copyWith(attachedParking: parking);
+    }).toList();
+
+    final updatedTrip = trip.copyWith(
+      events: updatedEvents,
+      updatedAt: DateTime.now(),
+    );
+    await _storageService.saveUndoSnapshot(trip);
+    await _storageService.saveActiveTrip(updatedTrip);
+
+    state = state.copyWith(
+      activeTrip: updatedTrip,
+      undoSnapshot: trip,
+      statusMessage: '"${parking.name}" 주차장을 연결했습니다.',
+    );
+  }
+
+  Future<bool> launchNavigation({
+    required NavAppType appType,
+    required TimelineEvent event,
+  }) async {
+    final launched = await _navService.launchNavigation(
+      appType: appType,
+      destination: event.navigationTargetCoord,
+      destinationName: event.navigationTargetName,
+    );
+    if (!launched) {
+      state = state.copyWith(
+        errorMessage: '${appType.label} 앱을 열지 못했습니다. 설치 여부를 확인해 주세요.',
+      );
+    }
+    return launched;
+  }
+
+  String encodeActiveTripShareToken() {
+    final trip = state.activeTrip;
+    if (trip == null) {
+      throw StateError('공유할 활성 여행 일정이 없습니다.');
+    }
+    return _shareCodec.encodeTrip(trip);
+  }
+
+  TripPlan decodeShareToken(String token) {
+    return _shareCodec.decodeTrip(token);
+  }
+
+  Future<SyncFlushResult> flushSyncQueue() async {
+    final result = await _syncService.flushQueue(isOnline: state.isOnline);
+    state = state.copyWith(pendingSyncCount: result.remainingCount);
+    return result;
+  }
+
+  void clearMessages() {
+    state = state.copyWith(statusMessage: null, errorMessage: null);
+  }
+
+  Future<void> _enqueueSyncTask(
+    SyncTaskType type,
+    Map<String, dynamic> payload,
+  ) async {
+    final now = DateTime.now();
+    await _syncService.enqueue(
+      SyncQueueItem(
+        id: 'sync_${now.microsecondsSinceEpoch}',
+        type: type,
+        payload: payload,
+        nextRetryAt: now,
+        createdAt: now,
+      ),
+    );
+    final result = await _syncService.flushQueue(isOnline: state.isOnline);
+    state = state.copyWith(pendingSyncCount: result.remainingCount);
+  }
+}
