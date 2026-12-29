@@ -335,7 +335,7 @@ class _ParkingCandidateCard extends StatelessWidget {
             builder: (context, constraints) {
               final textScale = MediaQuery.textScalerOf(context).scale(1.0);
               final stackVertically =
-                  constraints.maxWidth < 390 || textScale > 1.15;
+                  constraints.maxWidth < 430 || textScale > 1.15;
 
               final attachButton = SizedBox(
                 height: AppTokens.kMinDriverTouchHeight,
