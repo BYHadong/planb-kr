@@ -608,6 +608,7 @@ class TimelineEventCard extends StatelessWidget {
       ReservationSource.gmailAccommodation => 'Gmail·숙소',
       ReservationSource.gmailCarRental => 'Gmail·렌터카',
       ReservationSource.calendarImport => '캘린더·고정',
+      ReservationSource.googleMapsList => '구글지도·리스트',
       ReservationSource.manual => '수동 고정',
     };
   }

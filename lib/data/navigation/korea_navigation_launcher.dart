@@ -73,6 +73,32 @@ class KoreaNavigationLauncher implements NavigationLauncherService {
               'appname': appName,
             },
           );
+        case NavAppType.googleMaps:
+          return Uri.https(
+            'www.google.com',
+            '/maps/search/',
+            <String, String>{
+              'api': '1',
+              'query': query,
+            },
+          );
+        case NavAppType.yahooCarNavi:
+          return Uri(
+            scheme: 'yjcarnavi',
+            host: 'navi',
+            path: '/select',
+            queryParameters: <String, String>{
+              'q': query,
+            },
+          );
+        case NavAppType.appleMaps:
+          return Uri.https(
+            'maps.apple.com',
+            '/',
+            <String, String>{
+              'q': query,
+            },
+          );
       }
     }
 
@@ -113,6 +139,36 @@ class KoreaNavigationLauncher implements NavigationLauncherService {
             'appname': appName,
           },
         );
+      case NavAppType.googleMaps:
+        return Uri.https(
+          'www.google.com',
+          '/maps/dir/',
+          <String, String>{
+            'api': '1',
+            'destination': '$lat,$lng',
+            'travelmode': 'driving',
+          },
+        );
+      case NavAppType.yahooCarNavi:
+        return Uri(
+          scheme: 'yjcarnavi',
+          host: 'navi',
+          path: '/select',
+          queryParameters: <String, String>{
+            'lat': lat,
+            'lon': lng,
+            'name': safeName,
+          },
+        );
+      case NavAppType.appleMaps:
+        return Uri.https(
+          'maps.apple.com',
+          '/',
+          <String, String>{
+            'daddr': '$lat,$lng',
+            'dirflg': 'd',
+          },
+        );
     }
   }
 
@@ -139,6 +195,15 @@ class KoreaNavigationLauncher implements NavigationLauncherService {
         case NavAppType.tmap:
         case NavAppType.naverMap:
           return Uri.parse('https://map.naver.com/p/search/$encodedQuery');
+        case NavAppType.googleMaps:
+        case NavAppType.yahooCarNavi:
+          return Uri.https(
+            'www.google.com',
+            '/maps/search/',
+            <String, String>{'api': '1', 'query': query},
+          );
+        case NavAppType.appleMaps:
+          return Uri.https('maps.apple.com', '/', <String, String>{'q': query});
       }
     }
 
@@ -165,6 +230,23 @@ class KoreaNavigationLauncher implements NavigationLauncherService {
       case NavAppType.naverMap:
         return Uri.parse(
           'https://map.naver.com/p/directions/-/$lng,$lat,$encodedName/-/car',
+        );
+      case NavAppType.googleMaps:
+      case NavAppType.yahooCarNavi:
+        return Uri.https(
+          'www.google.com',
+          '/maps/dir/',
+          <String, String>{
+            'api': '1',
+            'destination': '$lat,$lng',
+            'travelmode': 'driving',
+          },
+        );
+      case NavAppType.appleMaps:
+        return Uri.https(
+          'maps.apple.com',
+          '/',
+          <String, String>{'daddr': '$lat,$lng', 'dirflg': 'd'},
         );
     }
   }

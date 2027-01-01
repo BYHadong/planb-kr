@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/google_maps/google_maps_list_import_service.dart';
 import '../../data/location/hybrid_korea_address_resolver_service.dart';
 import '../../data/location/platform_location_service.dart';
 import '../../domain/models/enums.dart';
@@ -85,6 +86,11 @@ final addressResolverServiceProvider = Provider<AddressResolverService>(
   (ref) => HybridKoreaAddressResolverService(
     locationService: ref.watch(deviceLocationServiceProvider),
   ),
+);
+
+final googleMapsListImportServiceProvider =
+    Provider<GoogleMapsListImportService>(
+  (ref) => GoogleMapsListImportServiceImpl(),
 );
 
 // ---------------------------------------------------------------------------
@@ -741,6 +747,9 @@ class TripController extends Notifier<TripState> {
     final regionPrefix = switch (regionCode) {
       'JEJU' => '제주',
       'GANGNEUNG' => '강릉',
+      'KYUSHU' || 'FUKUOKA' => '福岡',
+      'NAGASAKI' => '長崎',
+      'SAGA' => '佐賀',
       _ => '',
     };
     final searchQuery = useQuerySearch
@@ -1099,6 +1108,77 @@ class TripController extends Notifier<TripState> {
       memorySearchQuery: '',
       selectedMemoryTags: const <String>{},
     );
+  }
+
+  /// Parses a Google Maps shared list link and stages its preview in state.
+  Future<GoogleMapsListImportPreview?> previewGoogleMapsSharedList(
+    String sharedUrlOrText,
+  ) async {
+    state = state.copyWith(isLoading: true, errorMessage: null);
+    try {
+      final service = ref.read(googleMapsListImportServiceProvider);
+      final preview = await service.parseSharedList(
+        sharedUrlOrText: sharedUrlOrText,
+        isOnline: state.isOnline,
+      );
+      state = state.copyWith(
+        isLoading: false,
+        importedGoogleMapsPreview: preview,
+        statusMessage: preview.noticeMessageKo ??
+            '"${preview.title}" (${preview.items.length}곳) 미리보기가 준비되었습니다.',
+        errorMessage: null,
+      );
+      return preview;
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: '구글 지도 리스트 불러오기 실패: $e',
+      );
+      return null;
+    }
+  }
+
+  /// Applies the staged Google Maps Plan A preview as the active trip and
+  /// archives the outgoing active trip so nothing is lost.
+  Future<bool> applyImportedGoogleMapsPlanA() async {
+    final preview = state.importedGoogleMapsPreview;
+    if (preview == null) return false;
+
+    final nextTrip = preview.draftPlan.copyWith(updatedAt: DateTime.now());
+    final nextArchives = List<TripPlan>.from(state.archivedTrips);
+    nextArchives.removeWhere((t) => t.tripId == nextTrip.tripId);
+    final prevActive = state.activeTrip;
+    if (prevActive != null &&
+        prevActive.tripId != nextTrip.tripId &&
+        !nextArchives.any((t) => t.tripId == prevActive.tripId)) {
+      nextArchives.insert(0, prevActive);
+    }
+
+    await _storageService.saveArchivedTrips(nextArchives);
+    await _storageService.saveActiveTrip(nextTrip);
+    await _storageService.saveUndoSnapshot(null);
+
+    state = state.copyWith(
+      activeTrip: nextTrip,
+      archivedTrips: nextArchives,
+      undoSnapshot: null,
+      lastDeletedEvent: null,
+      selectedDayIndex: 0,
+      importedGoogleMapsPreview: null,
+      pendingPatch: null,
+      pendingValidation: null,
+      reservationDrafts: const <ReservationDraft>[],
+      nearbyParkings: const <ParkingCandidate>[],
+      inferencePhase: InferencePhase.idle,
+      statusMessage: '"${nextTrip.title}" 일정을 Plan A로 적용했습니다.',
+      errorMessage: null,
+    );
+    await refreshWeather();
+    return true;
+  }
+
+  void clearGoogleMapsPreview() {
+    state = state.copyWith(importedGoogleMapsPreview: null);
   }
 
   static int _compareEvents(TimelineEvent a, TimelineEvent b) {

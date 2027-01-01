@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/state/trip_controller.dart';
 import '../data/gmail/korea_gmail_reservation_parser.dart';
+import '../data/google_maps/google_maps_list_import_service.dart';
 import '../data/llm/on_device_llm_patch_service.dart';
 import '../data/location/hybrid_korea_address_resolver_service.dart';
 import '../data/location/platform_location_service.dart';
@@ -18,11 +19,21 @@ import '../data/storage/shared_prefs_timeline_storage.dart';
 /// Creates Riverpod provider overrides wiring all domain service contracts to
 /// their concrete on-device / public-data implementations.
 List<Override> appServiceOverrides(SharedPreferences prefs) {
+  final httpClient = http.Client();
   final locationService = PlatformLocationService();
   return <Override>[
-    weatherServiceProvider.overrideWithValue(KmaWeatherService()),
-    placeCandidateServiceProvider.overrideWithValue(TourApiPlaceService()),
-    parkingCandidateServiceProvider.overrideWithValue(PublicParkingService()),
+    weatherServiceProvider.overrideWithValue(
+      KmaWeatherService(
+        httpClient: httpClient,
+        enableLiveJapanWeather: true,
+      ),
+    ),
+    placeCandidateServiceProvider.overrideWithValue(
+      TourApiPlaceService(httpClient: httpClient),
+    ),
+    parkingCandidateServiceProvider.overrideWithValue(
+      PublicParkingService(httpClient: httpClient),
+    ),
     gmailReservationParserServiceProvider.overrideWithValue(
       KoreaGmailReservationParser(),
     ),
@@ -45,8 +56,11 @@ List<Override> appServiceOverrides(SharedPreferences prefs) {
     addressResolverServiceProvider.overrideWithValue(
       HybridKoreaAddressResolverService(
         locationService: locationService,
-        httpClient: http.Client(),
+        httpClient: httpClient,
       ),
+    ),
+    googleMapsListImportServiceProvider.overrideWithValue(
+      GoogleMapsListImportServiceImpl(httpClient: httpClient),
     ),
   ];
 }

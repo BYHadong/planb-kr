@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/timeline_event.dart';
+import '../../domain/services/region_catalog.dart';
 import '../sheets/event_editor_sheet.dart';
 import '../sheets/parking_alternatives_sheet.dart';
 import '../sheets/plan_b_trigger_sheet.dart';
@@ -381,9 +382,13 @@ class HomeTimelineScreen extends ConsumerWidget {
     WidgetRef ref,
     TimelineEvent event,
   ) async {
+    final trip = ref.read(tripControllerProvider).activeTrip;
+    final isJapan = RegionCatalog.isJapanCoord(event.navigationTargetCoord) ||
+        RegionCatalog.isJapanRegionCode(trip?.regionCode);
     final navApp = await NavAppPickerSheet.show(
       context,
       destinationName: event.navigationTargetName,
+      isJapanDestination: isJapan,
     );
     if (navApp == null) return;
     await ref.read(tripControllerProvider.notifier).launchNavigation(

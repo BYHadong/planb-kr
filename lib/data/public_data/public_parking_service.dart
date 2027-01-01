@@ -6,6 +6,7 @@ import '../../domain/models/enums.dart';
 import '../../domain/models/geo_coord.dart';
 import '../../domain/models/parking_candidate.dart';
 import '../../domain/repositories/service_contracts.dart';
+import '../../domain/services/region_catalog.dart';
 import '../demo/demo_trips_data.dart';
 
 /// Korean national parking standard data service with dynamic distance sorting
@@ -29,7 +30,16 @@ class PublicParkingService implements ParkingCandidateService {
   }) async {
     var pool = _seedParkings;
 
-    if (httpClient != null &&
+    if (RegionCatalog.isJapanCoord(targetCoord) && httpClient != null) {
+      final liveJp = await _fetchOverpassJapanParkings(targetCoord);
+      if (liveJp.isNotEmpty) {
+        final seen = _seedParkings.map((e) => e.id).toSet();
+        pool = <ParkingCandidate>[
+          ..._seedParkings,
+          ...liveJp.where((e) => seen.add(e.id)),
+        ];
+      }
+    } else if (httpClient != null &&
         serviceKey != null &&
         serviceKey!.trim().isNotEmpty) {
       try {
@@ -119,5 +129,83 @@ class PublicParkingService implements ParkingCandidateService {
       );
     }
     return results;
+  }
+
+  Future<List<ParkingCandidate>> _fetchOverpassJapanParkings(
+    GeoCoord targetCoord,
+  ) async {
+    try {
+      final query = '''
+[out:json][timeout:6];
+(
+  node["amenity"="parking"](around:900,${targetCoord.lat},${targetCoord.lng});
+  way["amenity"="parking"](around:900,${targetCoord.lat},${targetCoord.lng});
+);
+out center 15;
+''';
+      final response = await httpClient!
+          .post(
+            Uri.https('overpass-api.de', '/api/interpreter'),
+            body: <String, String>{'data': query},
+          )
+          .timeout(const Duration(seconds: 4));
+      if (response.statusCode != 200) return const <ParkingCandidate>[];
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) return const <ParkingCandidate>[];
+      final elements = decoded['elements'];
+      if (elements is! List<dynamic>) return const <ParkingCandidate>[];
+
+      final results = <ParkingCandidate>[];
+      for (final raw in elements) {
+        if (raw is! Map<String, dynamic>) continue;
+        final center = raw['center'] is Map<String, dynamic>
+            ? raw['center'] as Map<String, dynamic>
+            : null;
+        final lat =
+            ((raw['lat'] ?? center?['lat']) as num?)?.toDouble();
+        final lon =
+            ((raw['lon'] ?? center?['lon']) as num?)?.toDouble();
+        if (lat == null || lon == null) continue;
+        final tags = raw['tags'] is Map<String, dynamic>
+            ? raw['tags'] as Map<String, dynamic>
+            : const <String, dynamic>{};
+        final name = (tags['name:ko'] ?? tags['name:ja'] ?? tags['name'])
+                ?.toString()
+                .trim() ??
+            '인근 코인주차장';
+        final feeTag = tags['fee']?.toString().toLowerCase();
+        final feeSummary = feeTag == 'no'
+            ? '무료 (OSM)'
+            : (feeTag == 'yes' ? '유료 코인주차장' : '요금 현장 확인');
+        final maxHeightRaw = tags['maxheight']?.toString() ?? '';
+        final maxHeightNum =
+            double.tryParse(maxHeightRaw.replaceAll(RegExp(r'[^0-9.]'), ''));
+        final vehicles = (maxHeightNum != null && maxHeightNum < 1.8)
+            ? const <VehicleSizeClass>[
+                VehicleSizeClass.compact,
+                VehicleSizeClass.sedan,
+              ]
+            : VehicleSizeClass.values;
+        final isPublic =
+            (tags['access']?.toString().toLowerCase() ?? 'yes') == 'yes';
+
+        results.add(
+          ParkingCandidate(
+            id: 'osm_park_${raw['id']}',
+            name: name,
+            isPublic: isPublic,
+            address: tags['addr:full']?.toString() ?? '일본 현지 주차장',
+            coord: GeoCoord(lat: lat, lng: lon),
+            feeSummary: feeSummary,
+            supportedVehicles: vehicles,
+            walkingMetersToTarget: 0,
+            walkingMinutesToTarget: 0,
+          ),
+        );
+      }
+      return results;
+    } catch (_) {
+      return const <ParkingCandidate>[];
+    }
   }
 }

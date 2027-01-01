@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/timeline_event.dart';
 import '../../domain/models/trip_plan.dart';
+import '../../domain/services/region_catalog.dart';
 import '../widgets/mood_tile_image.dart';
 import '../widgets/nav_app_picker_sheet.dart';
 import '../widgets/planb_icons.dart';
@@ -44,9 +45,13 @@ class SharedReadOnlyScreen extends ConsumerWidget {
     WidgetRef ref,
     TimelineEvent event,
   ) async {
+    final trip = ref.read(tripControllerProvider).activeTrip;
+    final isJapan = RegionCatalog.isJapanCoord(event.navigationTargetCoord) ||
+        RegionCatalog.isJapanRegionCode(trip?.regionCode);
     final selectedApp = await NavAppPickerSheet.show(
       context,
       destinationName: event.title,
+      isJapanDestination: isJapan,
     );
     if (selectedApp == null || !context.mounted) return;
     await ref.read(tripControllerProvider.notifier).launchNavigation(

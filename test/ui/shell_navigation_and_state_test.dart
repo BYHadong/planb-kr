@@ -150,7 +150,7 @@ void main() {
     await tester.tap(find.text('추억'));
     await tester.pumpAndSettle();
     expect(find.text('여행 추억 & 검색'), findsOneWidget);
-    expect(container.read(tripControllerProvider).allSavedTrips.length, 2);
+    expect(container.read(tripControllerProvider).allSavedTrips.length, 3);
 
     // Filter via search query matching Gangneung archived trip
     await tester.enterText(find.byType(TextField).first, '강릉');

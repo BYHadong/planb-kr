@@ -10,6 +10,7 @@ import '../../domain/models/timeline_event.dart';
 import '../../domain/models/travel_segment.dart';
 import '../../domain/models/trip_plan.dart';
 import '../../domain/models/weather_snapshot.dart';
+import '../../domain/repositories/service_contracts.dart';
 import '../../domain/services/timeline_segment_calculator.dart';
 
 /// Flattened memory record displayed in the `추억` multi-trip search archive.
@@ -48,6 +49,7 @@ class TripState {
     this.filteredCandidates = const <PlaceCandidate>[],
     this.nearbyParkings = const <ParkingCandidate>[],
     this.reservationDrafts = const <ReservationDraft>[],
+    this.importedGoogleMapsPreview,
     this.memorySearchQuery = '',
     this.selectedMemoryTags = const <String>{},
     this.pendingSyncCount = 0,
@@ -73,6 +75,7 @@ class TripState {
   final List<PlaceCandidate> filteredCandidates;
   final List<ParkingCandidate> nearbyParkings;
   final List<ReservationDraft> reservationDrafts;
+  final GoogleMapsListImportPreview? importedGoogleMapsPreview;
   final String memorySearchQuery;
   final Set<String> selectedMemoryTags;
   final int pendingSyncCount;
@@ -195,6 +198,7 @@ class TripState {
     List<PlaceCandidate>? filteredCandidates,
     List<ParkingCandidate>? nearbyParkings,
     List<ReservationDraft>? reservationDrafts,
+    Object? importedGoogleMapsPreview = _unset,
     String? memorySearchQuery,
     Set<String>? selectedMemoryTags,
     int? pendingSyncCount,
@@ -232,6 +236,9 @@ class TripState {
       filteredCandidates: filteredCandidates ?? this.filteredCandidates,
       nearbyParkings: nearbyParkings ?? this.nearbyParkings,
       reservationDrafts: reservationDrafts ?? this.reservationDrafts,
+      importedGoogleMapsPreview: identical(importedGoogleMapsPreview, _unset)
+          ? this.importedGoogleMapsPreview
+          : importedGoogleMapsPreview as GoogleMapsListImportPreview?,
       memorySearchQuery: memorySearchQuery ?? this.memorySearchQuery,
       selectedMemoryTags: selectedMemoryTags ?? this.selectedMemoryTags,
       pendingSyncCount: pendingSyncCount ?? this.pendingSyncCount,

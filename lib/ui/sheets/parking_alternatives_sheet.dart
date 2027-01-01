@@ -8,6 +8,7 @@ import '../../core/theme/app_tokens.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/parking_candidate.dart';
 import '../../domain/models/timeline_event.dart';
+import '../../domain/services/region_catalog.dart';
 import '../widgets/nav_app_picker_sheet.dart';
 import '../widgets/planb_icons.dart';
 
@@ -88,9 +89,13 @@ class _ParkingAlternativesSheetState
   }
 
   Future<void> _navigateToParking(ParkingCandidate parking) async {
+    final trip = ref.read(tripControllerProvider).activeTrip;
+    final isJapan = RegionCatalog.isJapanCoord(parking.coord) ||
+        RegionCatalog.isJapanRegionCode(trip?.regionCode);
     final navApp = await NavAppPickerSheet.show(
       context,
       destinationName: parking.name,
+      isJapanDestination: isJapan,
     );
     if (navApp == null || !mounted) return;
 

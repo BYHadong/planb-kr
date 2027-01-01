@@ -138,7 +138,7 @@ class TripShareSettingsScreen extends ConsumerWidget {
                 controller: regionCtrl,
                 decoration: const InputDecoration(
                   labelText: '지역 코드',
-                  hintText: 'JEJU / GANGNEUNG',
+                  hintText: 'JEJU / GANGNEUNG / KYUSHU / TOKYO / OSAKA',
                 ),
               ),
               const SizedBox(height: 12),
@@ -210,7 +210,7 @@ class TripShareSettingsScreen extends ConsumerWidget {
     final searchRadiusKm = trip?.searchRadiusKm ?? 10.0;
     final jejuTrip = DemoTripsData.jejuTrip();
     final gangneungTrip = DemoTripsData.gangneungTrip();
-    final isJeju = trip?.regionCode == jejuTrip.regionCode;
+    final kyushuTrip = DemoTripsData.kyushuTrip();
 
     return Scaffold(
       appBar: AppBar(
@@ -389,15 +389,22 @@ class TripShareSettingsScreen extends ConsumerWidget {
                       _TripSwitchTile(
                         title: jejuTrip.title,
                         subtitle: '${jejuTrip.totalDays}일 코스 · 공항 반납 포함',
-                        selected: isJeju,
+                        selected: trip?.tripId == jejuTrip.tripId,
                         onTap: () => controller.switchDemoTrip(jejuTrip),
                       ),
                       const SizedBox(height: AppTokens.spaceSm),
                       _TripSwitchTile(
                         title: gangneungTrip.title,
                         subtitle: '${gangneungTrip.totalDays}일 코스 · 해안 드라이브',
-                        selected: trip != null && !isJeju,
+                        selected: trip?.tripId == gangneungTrip.tripId,
                         onTap: () => controller.switchDemoTrip(gangneungTrip),
+                      ),
+                      const SizedBox(height: AppTokens.spaceSm),
+                      _TripSwitchTile(
+                        title: kyushuTrip.title,
+                        subtitle: '4일 코스 · 규슈 렌터카 34곳 연동',
+                        selected: trip?.tripId == kyushuTrip.tripId,
+                        onTap: () => controller.switchDemoTrip(kyushuTrip),
                       ),
                       const SizedBox(height: AppTokens.spaceLg),
                       Divider(height: 1, color: colors.border),

@@ -4,7 +4,7 @@ This file is the authoritative rulebook for AI coding agents working in `d:\proj
 
 ## 1. Product Summary
 
-PlanB KR is a mobile-first Flutter app for domestic South Korean rental-car / free travel. When weather, closures, or parking issues happen mid-trip, it turns a single natural-language request into a validated `JSON Patch` respecting locked bookings (`LOCK`), vehicle constraints, and cascading travel times—then updates the local timeline, offers nearby parking alternatives, and launches navigation deep links.
+PlanB KR is a mobile-first Flutter app for domestic South Korean (`KR`) and Japan (`JP`) rental-car / free travel (v6 adds keyless Japan public APIs and on-device Google Maps shared-list Plan A import). When weather, closures, or parking issues happen mid-trip, it turns a single natural-language request into a validated `JSON Patch` respecting locked bookings (`LOCK`), vehicle constraints, and cascading travel times—then updates the local timeline, offers nearby parking alternatives, and launches navigation deep links.
 
 Reference documents:
 - [`docs/planb_kr_prd.md`](./docs/planb_kr_prd.md) — PRD v4.0 (Scope & Non-Goals)
@@ -49,7 +49,7 @@ Never mix business logic, time arithmetic, JSON validation, or parsing into UI w
 ### 2.5 Serverless / No Custom Backend Policy
 - **Do not** introduce a custom backend server or require deploying server infrastructure.
 - Core data, itinerary state, and Gmail parsing stay **on-device** (local storage). Raw Gmail message bodies must **never** be uploaded to any server.
-- Collaboration scope is strictly **1-editor + read-only snapshot share** (`읽기 전용 스냅샷`). Multi-user voting, live co-editing, multi-country expansion, real-time parking occupancy APIs, and general tourism chatbots are **Non-Goals** (MVP cut list).
+- Collaboration scope is strictly **1-editor + read-only snapshot share** (`읽기 전용 스냅샷`). Multi-user voting, live co-editing, global multi-country expansion beyond `KR` + `JP`, real-time parking occupancy APIs, and general tourism chatbots are **Non-Goals** (MVP cut list).
 
 ### 2.6 Web Compatibility Rule
 - **Never import `dart:io`** anywhere inside `lib/**`. Use platform-agnostic abstractions or conditional imports only when strictly required outside pure domain logic.

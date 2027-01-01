@@ -4,6 +4,7 @@ import '../../domain/models/parking_candidate.dart';
 import '../../domain/models/place_candidate.dart';
 import '../../domain/models/timeline_event.dart';
 import '../../domain/models/trip_plan.dart';
+import 'japan_kyushu_seed_data.dart';
 
 /// Offline Korean domestic demo trips, place pools, and parking pools.
 ///
@@ -323,10 +324,16 @@ abstract final class DemoTripsData {
     );
   }
 
-  /// Default archived trips seeded on first launch so the `추억` tab has memories.
-  static List<TripPlan> defaultArchivedTrips() => <TripPlan>[gangneungTrip()];
+  /// Kyushu 3-night / 4-day Plan A itinerary imported from Google Maps list.
+  static TripPlan kyushuTrip() => JapanKyushuSeedData.kyushuTrip();
 
-  /// Regional `PlaceCandidate` pools (24 total: 14 JEJU + 10 GANGNEUNG).
+  /// Default archived trips seeded on first launch so the `추억` tab has memories.
+  static List<TripPlan> defaultArchivedTrips() => <TripPlan>[
+        gangneungTrip(),
+        kyushuTrip(),
+      ];
+
+  /// Regional `PlaceCandidate` pools (KR + JP).
   static List<PlaceCandidate> placeCandidatesForRegion(String regionCode) {
     final normalized = regionCode.toUpperCase();
     if (normalized == 'GANGNEUNG') {
@@ -335,7 +342,19 @@ abstract final class DemoTripsData {
     if (normalized == 'JEJU') {
       return jejuPlaces;
     }
-    return <PlaceCandidate>[...jejuPlaces, ...gangneungPlaces];
+    if (normalized == 'KYUSHU' ||
+        normalized == 'FUKUOKA' ||
+        normalized == 'NAGASAKI' ||
+        normalized == 'SAGA' ||
+        normalized == 'JP' ||
+        normalized == 'JAPAN') {
+      return JapanKyushuSeedData.kyushuPlaceCandidates;
+    }
+    return <PlaceCandidate>[
+      ...jejuPlaces,
+      ...gangneungPlaces,
+      ...JapanKyushuSeedData.kyushuPlaceCandidates,
+    ];
   }
 
   static const List<PlaceCandidate> jejuPlaces = <PlaceCandidate>[
@@ -864,5 +883,6 @@ abstract final class DemoTripsData {
       walkingMetersToTarget: 0,
       walkingMinutesToTarget: 0,
     ),
+    ...JapanKyushuSeedData.kyushuParkingCandidates,
   ];
 }

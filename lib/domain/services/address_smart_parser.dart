@@ -47,6 +47,9 @@ class AddressSmartParser {
   static final RegExp _jibunAddressRegex = RegExp(
     r'((?:(?:제주특별자치도|강원특별자치도|서울특별시|부산광역시|경기도|전라남도|경상북도)\s+)?(?:제주시|서귀포시|강릉시|[가-힣]{2,6}(?:시|군|구))(?:\s+[가-힣0-9]{1,8}(?:읍|면))?\s+[가-힣0-9]{1,8}(?:동|리|가)\s+(?:산\s*)?\d+(?:-\d+)?)',
   );
+  static final RegExp _jpAddressRegex = RegExp(
+    r'((?:〒\s*\d{3}-\d{4}\s*)?(?:福岡県|佐賀県|長崎県|東京都|大阪府|北海道|沖縄県|京都府|[一-龥]{2,4}[都道府県])[^\n,()]{3,60})',
+  );
 
   static ParsedAddressCandidate parse(
     String rawInput, {
@@ -94,15 +97,20 @@ class AddressSmartParser {
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
 
-    // 3. Extract Korean road-name or lot/jibun address.
+    // 3. Extract Korean road-name, Japanese address, or lot/jibun address.
     String? extractedAddress;
     final roadMatch = _roadAddressRegex.firstMatch(cleaned);
     if (roadMatch != null) {
       extractedAddress = roadMatch.group(1)?.trim();
     } else {
-      final jibunMatch = _jibunAddressRegex.firstMatch(cleaned);
-      if (jibunMatch != null) {
-        extractedAddress = jibunMatch.group(1)?.trim();
+      final jpMatch = _jpAddressRegex.firstMatch(cleaned);
+      if (jpMatch != null) {
+        extractedAddress = jpMatch.group(1)?.trim();
+      } else {
+        final jibunMatch = _jibunAddressRegex.firstMatch(cleaned);
+        if (jibunMatch != null) {
+          extractedAddress = jibunMatch.group(1)?.trim();
+        }
       }
     }
 

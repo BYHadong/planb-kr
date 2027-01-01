@@ -6,6 +6,7 @@ import '../../domain/models/enums.dart';
 import '../../domain/models/geo_coord.dart';
 import '../../domain/models/place_candidate.dart';
 import '../../domain/repositories/service_contracts.dart';
+import '../../domain/services/region_catalog.dart';
 import '../demo/demo_trips_data.dart';
 
 /// Korea Tourism Organization (TourAPI) place candidate service with offline fallback.
@@ -23,6 +24,21 @@ class TourApiPlaceService implements PlaceCandidateService {
     required String regionCode,
   }) async {
     final normalized = regionCode.toUpperCase();
+
+    if (RegionCatalog.isJapanRegionCode(normalized)) {
+      final seed = DemoTripsData.placeCandidatesForRegion(normalized);
+      if (httpClient != null) {
+        final live = await _fetchOverpassJapanIndoor(normalized);
+        if (live.isNotEmpty) {
+          final seen = seed.map((e) => e.name).toSet();
+          return <PlaceCandidate>[
+            ...seed,
+            ...live.where((e) => seen.add(e.name)),
+          ];
+        }
+      }
+      return seed;
+    }
 
     if (httpClient != null &&
         serviceKey != null &&
@@ -105,5 +121,68 @@ class TourApiPlaceService implements PlaceCandidateService {
       );
     }
     return results;
+  }
+
+  Future<List<PlaceCandidate>> _fetchOverpassJapanIndoor(
+    String regionCode,
+  ) async {
+    try {
+      final anchor = RegionCatalog.defaultCoordForRegion(regionCode);
+      final query = '''
+[out:json][timeout:6];
+(
+  node["tourism"~"museum|aquarium|gallery"](around:6000,${anchor.lat},${anchor.lng});
+  node["amenity"="cafe"](around:3000,${anchor.lat},${anchor.lng});
+);
+out 12;
+''';
+      final response = await httpClient!
+          .post(
+            Uri.https('overpass-api.de', '/api/interpreter'),
+            body: <String, String>{'data': query},
+          )
+          .timeout(const Duration(seconds: 4));
+      if (response.statusCode != 200) return const <PlaceCandidate>[];
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) return const <PlaceCandidate>[];
+      final elements = decoded['elements'];
+      if (elements is! List<dynamic>) return const <PlaceCandidate>[];
+
+      final results = <PlaceCandidate>[];
+      for (final raw in elements) {
+        if (raw is! Map<String, dynamic>) continue;
+        final lat = (raw['lat'] as num?)?.toDouble();
+        final lon = (raw['lon'] as num?)?.toDouble();
+        final tags = raw['tags'];
+        if (lat == null || lon == null || tags is! Map<String, dynamic>) {
+          continue;
+        }
+        final name = (tags['name:ko'] ?? tags['name:ja'] ?? tags['name'])
+            ?.toString()
+            .trim();
+        if (name == null || name.isEmpty) continue;
+        final isCafe = tags['amenity'] == 'cafe';
+        results.add(
+          PlaceCandidate(
+            id: 'osm_${raw['id']}',
+            name: name,
+            category: isCafe ? EventCategory.cafe : EventCategory.attraction,
+            isIndoor: true,
+            isOpenNow: true,
+            operatingHoursText: tags['opening_hours']?.toString() ?? '운영시간 확인',
+            closedDays: const <String>[],
+            coord: GeoCoord(lat: lat, lng: lon),
+            address: tags['addr:full']?.toString() ?? '일본 현지 장소',
+            typicalStayMinutes: isCafe ? 45 : 70,
+            hasDedicatedParking: false,
+            supportedVehicles: VehicleSizeClass.values,
+            tags: <String>['실내', if (isCafe) '카페' else '전시'],
+          ),
+        );
+      }
+      return results;
+    } catch (_) {
+      return const <PlaceCandidate>[];
+    }
   }
 }

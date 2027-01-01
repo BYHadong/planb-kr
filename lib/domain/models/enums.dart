@@ -75,7 +75,8 @@ enum ReservationSource {
   manual('직접 입력'),
   gmailAccommodation('Gmail 숙소'),
   gmailCarRental('Gmail 렌터카'),
-  calendarImport('캘린더 가져오기');
+  calendarImport('캘린더 가져오기'),
+  googleMapsList('구글 지도 리스트');
 
   const ReservationSource(this.label);
 
@@ -157,7 +158,10 @@ enum InferencePhase {
 enum NavAppType {
   kakaoNavi('카카오내비'),
   tmap('티맵'),
-  naverMap('네이버지도');
+  naverMap('네이버지도'),
+  googleMaps('구글 지도'),
+  yahooCarNavi('Yahoo! 카내비'),
+  appleMaps('애플 지도');
 
   const NavAppType(this.label);
 

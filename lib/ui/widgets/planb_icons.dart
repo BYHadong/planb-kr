@@ -742,6 +742,52 @@ class NavServiceEmblem extends StatelessWidget {
             child: CustomPaint(painter: _NaverPinPainter()),
           ),
         ),
+      NavAppType.googleMaps => SizedBox(
+          width: size,
+          height: size,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xFFEFF6FF),
+              borderRadius: BorderRadius.circular(radius),
+              border: Border.all(color: const Color(0xFF2563EB), width: 1.2),
+            ),
+            child: Icon(
+              Icons.location_on_rounded,
+              size: size * 0.58,
+              color: const Color(0xFFEA4335),
+            ),
+          ),
+        ),
+      NavAppType.yahooCarNavi => SizedBox(
+          width: size,
+          height: size,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xFFDC2626),
+              borderRadius: BorderRadius.circular(radius),
+            ),
+            child: Icon(
+              Icons.directions_car_rounded,
+              size: size * 0.56,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      NavAppType.appleMaps => SizedBox(
+          width: size,
+          height: size,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xFF111827),
+              borderRadius: BorderRadius.circular(radius),
+            ),
+            child: Icon(
+              Icons.map_rounded,
+              size: size * 0.56,
+              color: Colors.white,
+            ),
+          ),
+        ),
     };
   }
 }

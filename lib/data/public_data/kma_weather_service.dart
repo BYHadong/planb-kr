@@ -5,16 +5,20 @@ import 'package:http/http.dart' as http;
 import '../../domain/models/enums.dart';
 import '../../domain/models/weather_snapshot.dart';
 import '../../domain/repositories/service_contracts.dart';
+import '../../domain/services/region_catalog.dart';
 
-/// KMA (기상청 단기예보) weather service with offline/demo regional fallback.
+/// KMA (기상청 단기예보) & Japan (Open-Meteo / JMA Bosai) weather service
+/// with offline/demo regional fallback.
 class KmaWeatherService implements WeatherService {
   KmaWeatherService({
     this.httpClient,
     this.serviceKey,
+    this.enableLiveJapanWeather = false,
   });
 
   final http.Client? httpClient;
   final String? serviceKey;
+  final bool enableLiveJapanWeather;
 
   @override
   Future<WeatherSnapshot> fetchCurrentWeather({
@@ -33,6 +37,16 @@ class KmaWeatherService implements WeatherService {
         regionLabel: regionLabel,
         updatedAt: now,
       );
+    }
+
+    if (RegionCatalog.isJapanRegionCode(normalized)) {
+      if (enableLiveJapanWeather && httpClient != null) {
+        final openMeteo = await _fetchOpenMeteo(normalized, regionLabel, now);
+        if (openMeteo != null) return openMeteo;
+        final jma = await _fetchJmaBosai(normalized, regionLabel, now);
+        if (jma != null) return jma;
+      }
+      return _offlineSnapshot(normalized, regionLabel, now);
     }
 
     if (httpClient != null &&
@@ -74,6 +88,15 @@ class KmaWeatherService implements WeatherService {
     String regionLabel,
     DateTime now,
   ) {
+    if (RegionCatalog.isJapanRegionCode(regionCode)) {
+      return WeatherSnapshot(
+        condition: WeatherCondition.cloudy,
+        precipitationProb: 25,
+        tempCelsius: 11.0,
+        regionLabel: regionLabel,
+        updatedAt: now,
+      );
+    }
     if (regionCode == 'GANGNEUNG') {
       return WeatherSnapshot(
         condition: WeatherCondition.cloudy,
@@ -136,12 +159,128 @@ class KmaWeatherService implements WeatherService {
     );
   }
 
+  Future<WeatherSnapshot?> _fetchOpenMeteo(
+    String regionCode,
+    String regionLabel,
+    DateTime now,
+  ) async {
+    try {
+      final coord = RegionCatalog.defaultCoordForRegion(regionCode);
+      final uri = Uri.https(
+        'api.open-meteo.com',
+        '/v1/forecast',
+        <String, String>{
+          'latitude': coord.lat.toStringAsFixed(4),
+          'longitude': coord.lng.toStringAsFixed(4),
+          'current': 'temperature_2m,precipitation,weather_code',
+          'hourly': 'precipitation_probability',
+          'forecast_days': '1',
+          'timezone': 'Asia/Tokyo',
+        },
+      );
+      final response = await httpClient!.get(uri).timeout(
+            const Duration(seconds: 4),
+          );
+      if (response.statusCode != 200) return null;
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) return null;
+      final current = decoded['current'];
+      if (current is! Map<String, dynamic>) return null;
+      final temp = (current['temperature_2m'] as num?)?.toDouble() ?? 11.0;
+      final wmoCode = (current['weather_code'] as num?)?.toInt() ?? 0;
+      final precip = (current['precipitation'] as num?)?.toDouble() ?? 0.0;
+
+      var precipProb = precip > 0 ? 75 : 15;
+      final hourly = decoded['hourly'];
+      if (hourly is Map<String, dynamic>) {
+        final probs = hourly['precipitation_probability'];
+        if (probs is List<dynamic> && probs.isNotEmpty) {
+          final firstNum = probs.firstWhere(
+            (e) => e is num,
+            orElse: () => null,
+          );
+          if (firstNum is num) {
+            precipProb = firstNum.toInt();
+          }
+        }
+      }
+
+      final condition = switch (wmoCode) {
+        0 || 1 => WeatherCondition.sunny,
+        2 || 3 || 45 || 48 => WeatherCondition.cloudy,
+        71 || 73 || 75 || 77 || 85 || 86 => WeatherCondition.snow,
+        65 || 82 || 95 || 96 || 99 => WeatherCondition.heavyRain,
+        51 || 53 || 55 || 56 || 57 || 61 || 63 || 66 || 67 || 80 || 81 =>
+          WeatherCondition.rain,
+        _ => precip > 0 ? WeatherCondition.rain : WeatherCondition.cloudy,
+      };
+
+      return WeatherSnapshot(
+        condition: condition,
+        precipitationProb: precipProb,
+        tempCelsius: temp,
+        regionLabel: regionLabel,
+        updatedAt: now,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<WeatherSnapshot?> _fetchJmaBosai(
+    String regionCode,
+    String regionLabel,
+    DateTime now,
+  ) async {
+    try {
+      final office = RegionCatalog.jmaBosaiOfficeCode(regionCode);
+      final uri = Uri.https(
+        'www.jma.go.jp',
+        '/bosai/forecast/data/forecast/$office.json',
+      );
+      final response = await httpClient!.get(uri).timeout(
+            const Duration(seconds: 4),
+          );
+      if (response.statusCode != 200) return null;
+      final decoded = jsonDecode(response.body);
+      if (decoded is! List<dynamic> || decoded.isEmpty) return null;
+      final first = decoded[0];
+      if (first is! Map<String, dynamic>) return null;
+      final timeSeries = first['timeSeries'];
+      if (timeSeries is! List<dynamic> || timeSeries.isEmpty) return null;
+      final ts0 = timeSeries[0];
+      if (ts0 is! Map<String, dynamic>) return null;
+      final areas = ts0['areas'];
+      if (areas is! List<dynamic> || areas.isEmpty) return null;
+      final area0 = areas[0];
+      if (area0 is! Map<String, dynamic>) return null;
+      final weathers = area0['weathers'];
+      final weatherText = (weathers is List<dynamic> && weathers.isNotEmpty)
+          ? weathers.first.toString()
+          : '';
+      final isRain = weatherText.contains('雨');
+      final isSnow = weatherText.contains('雪');
+      final condition = isSnow
+          ? WeatherCondition.snow
+          : (isRain
+              ? WeatherCondition.rain
+              : (weatherText.contains('曇')
+                  ? WeatherCondition.cloudy
+                  : WeatherCondition.sunny));
+      return WeatherSnapshot(
+        condition: condition,
+        precipitationProb: isRain || isSnow ? 70 : 20,
+        tempCelsius: 11.0,
+        regionLabel: regionLabel,
+        updatedAt: now,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   String _regionLabel(String regionCode) {
-    return switch (regionCode) {
-      'GANGNEUNG' => '강릉 경포·안목',
-      'JEJU' => '제주 애월·공항',
-      _ => regionCode,
-    };
+    return RegionCatalog.displayLabel(regionCode);
   }
 
   ({int nx, int ny}) _gridForRegion(String regionCode) {

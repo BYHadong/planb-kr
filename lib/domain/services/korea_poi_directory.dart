@@ -780,12 +780,466 @@ class KoreaPoiDirectory {
       isIndoor: false,
       defaultTags: <String>['숲길', '힐링', '강릉'],
     ),
+
+    // -----------------------------------------------------------------------
+    // 5. Japan (`KYUSHU` / `FUKUOKA` / `SAGA` / `NAGASAKI`) Entries (40+)
+    // -----------------------------------------------------------------------
+    KoreaPoiEntry(
+      id: 'jp_toyota_fuk_intl',
+      name: '토요타렌터카 후쿠오카공항 국제선점',
+      aliases: <String>['토요타렌터카 후쿠오카', '후쿠오카공항 렌터카'],
+      roadAddress: '福岡県福岡市博多区青木739 福岡空港国際線',
+      regionCode: 'KYUSHU',
+      category: EventCategory.carRental,
+      coord: GeoCoord(lat: 33.5815125, lng: 130.4436021),
+      isIndoor: true,
+      defaultTags: <String>['렌터카', '후쿠오카', '일본'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_times_fuk_airport',
+      name: '타임즈카 렌탈 후쿠오카공항점',
+      aliases: <String>['타임즈카 후쿠오카'],
+      roadAddress: '福岡県福岡市博多区空港前2-2-36',
+      regionCode: 'KYUSHU',
+      category: EventCategory.carRental,
+      coord: GeoCoord(lat: 33.5974, lng: 130.4465),
+      isIndoor: true,
+      defaultTags: <String>['렌터카', '후쿠오카'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_nippon_hakata',
+      name: '닛폰렌터카 하카타역지점',
+      aliases: <String>['닛폰렌터카 하카타'],
+      roadAddress: '福岡県福岡市博多区博多駅東2-1-24',
+      regionCode: 'KYUSHU',
+      category: EventCategory.carRental,
+      coord: GeoCoord(lat: 33.5898, lng: 130.4227),
+      isIndoor: true,
+      defaultTags: <String>['렌터카', '하카타'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_hakata_station',
+      name: '하카타역',
+      aliases: <String>['JR 하카타역'],
+      roadAddress: '福岡県福岡市博多区博多駅中央街1-1',
+      regionCode: 'KYUSHU',
+      category: EventCategory.attraction,
+      coord: GeoCoord(lat: 33.5897, lng: 130.4207),
+      isIndoor: true,
+      defaultTags: <String>['하카타', '기차역', '일본'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_fuk_airport',
+      name: '후쿠오카공항 국제선 터미널',
+      aliases: <String>['후쿠오카공항', 'FUK'],
+      roadAddress: '福岡県福岡市博多区青木739',
+      regionCode: 'KYUSHU',
+      category: EventCategory.attraction,
+      coord: GeoCoord(lat: 33.5859, lng: 130.4446),
+      isIndoor: true,
+      defaultTags: <String>['공항', '후쿠오카'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_nagasaki_station',
+      name: '나가사키역',
+      aliases: <String>['JR 나가사키역'],
+      roadAddress: '長崎県長崎市尾上町1-1',
+      regionCode: 'NAGASAKI',
+      category: EventCategory.attraction,
+      coord: GeoCoord(lat: 32.7524, lng: 129.8705),
+      isIndoor: true,
+      defaultTags: <String>['나가사키', '기차역'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_ide_champon',
+      name: '이데 짬뽕 본점',
+      roadAddress: '佐賀県武雄市北方町大字志久1928',
+      regionCode: 'SAGA',
+      category: EventCategory.restaurant,
+      coord: GeoCoord(lat: 33.22052, lng: 130.0642617),
+      isIndoor: true,
+      defaultTags: <String>['사가', '짬뽕', '맛집'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_soan_yokocho',
+      name: '소안 요코초',
+      roadAddress: '佐賀県嬉野市嬉野町大字下宿乙2190',
+      regionCode: 'SAGA',
+      category: EventCategory.restaurant,
+      coord: GeoCoord(lat: 33.0969492, lng: 129.9835649),
+      isIndoor: true,
+      defaultTags: <String>['우레시노', '맛집', '온천마을'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_baigetsudo',
+      name: '바이게쓰도 본점',
+      roadAddress: '長崎県長崎市浜町7-15',
+      regionCode: 'NAGASAKI',
+      category: EventCategory.cafe,
+      coord: GeoCoord(lat: 32.743803, lng: 129.8781314),
+      isIndoor: true,
+      defaultTags: <String>['나가사키', '디저트', '카스테라'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_newyorkdo',
+      name: '뉴욕도',
+      roadAddress: '長崎県長崎市古川町3-17',
+      regionCode: 'NAGASAKI',
+      category: EventCategory.cafe,
+      coord: GeoCoord(lat: 32.7464561, lng: 129.8806166),
+      isIndoor: true,
+      defaultTags: <String>['나가사키', '카스테라', '카페'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_bunmeido_kamome',
+      name: '분메이도 나가사키카모메이치바점',
+      roadAddress: '長崎県長崎市尾上町1-67 かもめ市場',
+      regionCode: 'NAGASAKI',
+      category: EventCategory.shopping,
+      coord: GeoCoord(lat: 32.7530132, lng: 129.8687993),
+      isIndoor: true,
+      defaultTags: <String>['나가사키', '카스테라', '기념품'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_bunmeido_main',
+      name: '분메이도 에도마치 본점',
+      roadAddress: '長崎県長崎市江戸町1-1',
+      regionCode: 'NAGASAKI',
+      category: EventCategory.shopping,
+      coord: GeoCoord(lat: 32.7456242, lng: 129.8724277),
+      isIndoor: true,
+      defaultTags: <String>['나가사키', '카스테라', '본점'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_shooken',
+      name: '쇼오켄 본점',
+      roadAddress: '長崎県長崎市魚の町3-19',
+      regionCode: 'NAGASAKI',
+      category: EventCategory.shopping,
+      coord: GeoCoord(lat: 32.7488218, lng: 129.8800223),
+      isIndoor: true,
+      defaultTags: <String>['나가사키', '카스테라', '기념품'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_fukusaya',
+      name: '후쿠사야 본점',
+      roadAddress: '長崎県長崎市船大工町3-1',
+      regionCode: 'NAGASAKI',
+      category: EventCategory.shopping,
+      coord: GeoCoord(lat: 32.7416439, lng: 129.8793951),
+      isIndoor: true,
+      defaultTags: <String>['나가사키', '카스테라', '본점'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_yossou',
+      name: '욧소',
+      roadAddress: '長崎県長崎市浜町8-9',
+      regionCode: 'NAGASAKI',
+      category: EventCategory.restaurant,
+      coord: GeoCoord(lat: 32.7445064, lng: 129.8787748),
+      isIndoor: true,
+      defaultTags: <String>['나가사키', '차완무시', '맛집'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_tsuruchan',
+      name: '츠루찬',
+      roadAddress: '長崎県長崎市油屋町2-47',
+      regionCode: 'NAGASAKI',
+      category: EventCategory.restaurant,
+      coord: GeoCoord(lat: 32.7431389, lng: 129.8806787),
+      isIndoor: true,
+      defaultTags: <String>['나가사키', '터키라이스', '맛집'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_kozanro',
+      name: '코잔로',
+      roadAddress: '長崎県長崎市新地町12-2',
+      regionCode: 'NAGASAKI',
+      category: EventCategory.restaurant,
+      coord: GeoCoord(lat: 32.7412178, lng: 129.8758029),
+      isIndoor: true,
+      defaultTags: <String>['나가사키', '짬뽕', '차이나타운'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_shikairo',
+      name: '시카이로',
+      roadAddress: '長崎県長崎市松が枝町4-5',
+      regionCode: 'NAGASAKI',
+      category: EventCategory.restaurant,
+      coord: GeoCoord(lat: 32.7364695, lng: 129.8698217),
+      isIndoor: true,
+      defaultTags: <String>['나가사키', '짬뽕', '원조'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_tempura_hirao',
+      name: '텐푸라 히라오 본점',
+      roadAddress: '福岡県福岡市博多区東平尾2-4-1',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.restaurant,
+      coord: GeoCoord(lat: 33.5838348, lng: 130.4565615),
+      isIndoor: true,
+      defaultTags: <String>['후쿠오카', '텐푸라', '맛집'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_shinshin_tenjin',
+      name: '신신라멘 텐진본점',
+      aliases: <String>['신신라멘'],
+      roadAddress: '福岡県福岡市中央区天神3-2-19',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.restaurant,
+      coord: GeoCoord(lat: 33.5927497, lng: 130.3968446),
+      isIndoor: true,
+      defaultTags: <String>['후쿠오카', '라멘', '텐진'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_rakutenchi_nakasu',
+      name: '원조모츠나베 라쿠텐치 니시나카스점',
+      aliases: <String>['라쿠텐치'],
+      roadAddress: '福岡県福岡市中央区西中洲3-1',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.restaurant,
+      coord: GeoCoord(lat: 33.5897513, lng: 130.405573),
+      isIndoor: true,
+      defaultTags: <String>['후쿠오카', '모츠나베', '나카스'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_maedaya_hakata',
+      name: '하카타 모츠나베 마에다야 하카타점',
+      aliases: <String>['마에다야 하카타점'],
+      roadAddress: '福岡県福岡市博多区博多駅前3-26-5',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.restaurant,
+      coord: GeoCoord(lat: 33.5891902, lng: 130.4164739),
+      isIndoor: true,
+      defaultTags: <String>['후쿠오카', '모츠나베', '하카타'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_maedaya_main',
+      name: '모츠나베 마에다야',
+      roadAddress: '福岡県福岡市博多区博多駅東2-9-20',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.restaurant,
+      coord: GeoCoord(lat: 33.5877611, lng: 130.4254764),
+      isIndoor: true,
+      defaultTags: <String>['후쿠오카', '모츠나베', '맛집'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_nakanishi_shokudo',
+      name: '나카니시 쇼쿠도',
+      roadAddress: '福岡県福岡市東区志賀島591-1',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.restaurant,
+      coord: GeoCoord(lat: 33.6634137, lng: 130.3140575),
+      isIndoor: true,
+      defaultTags: <String>['시카노시마', '사자에동', '맛집'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_hakata_port_tower',
+      name: '하카타 포트 타워',
+      roadAddress: '福岡県福岡市博多区築港本町14-1',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.attraction,
+      coord: GeoCoord(lat: 33.6043859, lng: 130.3977282),
+      isIndoor: true,
+      defaultTags: <String>['후쿠오카', '전망대', '야경'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_teamlab_fukuoka',
+      name: 'teamLab Forest Fukuoka',
+      aliases: <String>['팀랩 포레스트 후쿠오카', '팀랩 후쿠오카'],
+      roadAddress: '福岡県福岡市中央区地行浜2-2-6',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.attraction,
+      coord: GeoCoord(lat: 33.5949959, lng: 130.3636745),
+      isIndoor: true,
+      defaultTags: <String>['실내', '전시', '비오는날'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_lalaport_fukuoka',
+      name: '라라포트 후쿠오카',
+      roadAddress: '福岡県福岡市博多区那珂6-23-1',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.shopping,
+      coord: GeoCoord(lat: 33.5651676, lng: 130.4409414),
+      isIndoor: true,
+      defaultTags: <String>['후쿠오카', '쇼핑', '실내'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_inasayama_parking',
+      name: '이나사야마 산정주차장',
+      roadAddress: '長崎県長崎市稲佐町364',
+      regionCode: 'NAGASAKI',
+      category: EventCategory.attraction,
+      coord: GeoCoord(lat: 32.753216, lng: 129.8494382),
+      isIndoor: false,
+      defaultTags: <String>['나가사키', '주차장', '야경'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_inasayama_obs',
+      name: '이나사산 전망대',
+      aliases: <String>['이나사야마 전망대'],
+      roadAddress: '長崎県長崎市稲佐町364 稲佐山山頂展望台',
+      regionCode: 'NAGASAKI',
+      category: EventCategory.attraction,
+      coord: GeoCoord(lat: 32.7526235, lng: 129.8495163),
+      isIndoor: false,
+      defaultTags: <String>['나가사키', '야경', '전망대'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_nagasaki_biopark',
+      name: '나가사키 바이오 파크',
+      aliases: <String>['바이오파크'],
+      roadAddress: '長崎県西海市西彼町中山郷2291-1',
+      regionCode: 'NAGASAKI',
+      category: EventCategory.attraction,
+      coord: GeoCoord(lat: 32.9881189, lng: 129.7832963),
+      isIndoor: false,
+      defaultTags: <String>['나가사키', '카피바라', '동물원'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_dazaifu_tenmangu',
+      name: '다자이후 텐만구',
+      aliases: <String>['다자이후'],
+      roadAddress: '福岡県太宰府市宰府4-7-1',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.attraction,
+      coord: GeoCoord(lat: 33.5213697, lng: 130.5348239),
+      isIndoor: false,
+      defaultTags: <String>['후쿠오카', '신사', '산책'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_nakasu_yatai',
+      name: '나카스 포장마차 거리',
+      aliases: <String>['나카스 야타이'],
+      roadAddress: '福岡県福岡市博多区中洲1',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.restaurant,
+      coord: GeoCoord(lat: 33.5903982, lng: 130.4082999),
+      isIndoor: false,
+      defaultTags: <String>['후쿠오카', '야타이', '야경'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_canal_city',
+      name: '캐널시티 하카타',
+      aliases: <String>['캐널시티'],
+      roadAddress: '福岡県福岡市博多区住吉1-2',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.shopping,
+      coord: GeoCoord(lat: 33.5896305, lng: 130.4109478),
+      isIndoor: true,
+      defaultTags: <String>['후쿠오카', '쇼핑', '실내'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_miyajidake_shrine',
+      name: '미야지다케 신사',
+      roadAddress: '福岡県福津市宮司元町7-1',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.attraction,
+      coord: GeoCoord(lat: 33.7799141, lng: 130.4862328),
+      isIndoor: false,
+      defaultTags: <String>['후쿠오카', '신사', '노을'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_miyajidake_parking',
+      name: '宮地嶽神社前駐車場',
+      aliases: <String>['미야지다케 주차장'],
+      roadAddress: '福岡県福津市宮司元町7-1 前駐車場',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.attraction,
+      coord: GeoCoord(lat: 33.7778704, lng: 130.4831775),
+      isIndoor: false,
+      defaultTags: <String>['후쿠오카', '주차장'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_uminonakamichi',
+      name: '동물의숲 우미노나카미치카이힌 공원',
+      aliases: <String>['우미노나카미치 해변공원'],
+      roadAddress: '福岡県福岡市東区大字西戸崎18-25',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.attraction,
+      coord: GeoCoord(lat: 33.6596697, lng: 130.3496914),
+      isIndoor: false,
+      defaultTags: <String>['후쿠오카', '공원', '동물'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_wataya_besso',
+      name: 'Wataya Besso',
+      aliases: <String>['와타야 벳소', '와타야별장'],
+      roadAddress: '佐賀県嬉野市嬉野町大字下宿乙738',
+      regionCode: 'SAGA',
+      category: EventCategory.accommodation,
+      coord: GeoCoord(lat: 33.0983349, lng: 129.9895343),
+      isIndoor: true,
+      defaultTags: <String>['료칸', '온천', '우레시노'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_nagasaki_house_burabura',
+      name: '나가사키 하우스 부라부라',
+      aliases: <String>['부라부라'],
+      roadAddress: '長崎県長崎市茂木町2190-11',
+      regionCode: 'NAGASAKI',
+      category: EventCategory.accommodation,
+      coord: GeoCoord(lat: 32.7018621, lng: 129.9143331),
+      isIndoor: true,
+      defaultTags: <String>['나가사키', '숙소', '오션뷰'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_webase_hakata',
+      name: '위베이스 하카다',
+      aliases: <String>['위베이스 하카타', 'WeBase HAKATA'],
+      roadAddress: '福岡県福岡市博多区店屋町5-9',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.accommodation,
+      coord: GeoCoord(lat: 33.595718, lng: 130.4082093),
+      isIndoor: true,
+      defaultTags: <String>['후쿠오카', '숙소', '하카타'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_kyushu_national_museum',
+      name: '규슈국립박물관',
+      roadAddress: '福岡県太宰府市石坂4-7-2',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.attraction,
+      coord: GeoCoord(lat: 33.5183, lng: 130.5382),
+      isIndoor: true,
+      defaultTags: <String>['실내', '박물관', '다자이후'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_marine_world',
+      name: '마린월드 우미노나카미치',
+      roadAddress: '福岡県福岡市東区大字西戸崎18-28',
+      regionCode: 'FUKUOKA',
+      category: EventCategory.attraction,
+      coord: GeoCoord(lat: 33.6629, lng: 130.3638),
+      isIndoor: true,
+      defaultTags: <String>['실내', '아쿠아리움', '비오는날'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_tokyo_station',
+      name: '도쿄역',
+      roadAddress: '東京都千代田区丸の内1-9-1',
+      regionCode: 'TOKYO',
+      category: EventCategory.attraction,
+      coord: GeoCoord(lat: 35.6812, lng: 139.7671),
+      isIndoor: true,
+      defaultTags: <String>['도쿄', '기차역'],
+    ),
+    KoreaPoiEntry(
+      id: 'jp_osaka_namba',
+      name: '난바역',
+      roadAddress: '大阪府大阪市中央区難波5-1-60',
+      regionCode: 'OSAKA',
+      category: EventCategory.attraction,
+      coord: GeoCoord(lat: 34.6641, lng: 135.5011),
+      isIndoor: true,
+      defaultTags: <String>['오사카', '기차역'],
+    ),
   ];
 
-  static final RegExp _meaningfulCharRegex = RegExp(r'[가-힣a-zA-Z0-9]');
+  static final RegExp _meaningfulCharRegex = RegExp(r'[가-힣a-zA-Z0-9\u4E00-\u9FFF]');
 
   static String _normalize(String raw) {
-    return raw.toLowerCase().replaceAll(RegExp(r'[^가-힣a-z0-9]'), '');
+    return raw.toLowerCase().replaceAll(RegExp(r'[^가-힣a-z0-9\u4e00-\u9fff]'), '');
   }
 
   /// Searches curated POIs matching [query], prioritizing region & proximity.
@@ -896,6 +1350,14 @@ class KoreaPoiDirectory {
         }
       }
 
+      // Match exact road address (great for pasted KR/JP street addresses).
+      if (entryScore == 0) {
+        final normAddr = _normalize(entry.roadAddress);
+        if (normAddr.length >= 6 && normText.contains(normAddr)) {
+          entryScore = 65 + normAddr.length;
+        }
+      }
+
       // Token-level fallback for phrases like "롯데렌터카 ... 제주공항".
       if (entryScore == 0) {
         final nameTokens = entry.name
@@ -1001,9 +1463,37 @@ class KoreaPoiDirectory {
         text.contains('공항서로')) {
       return const GeoCoord(lat: 33.5070, lng: 126.4929);
     }
+    if (text.contains('나가사키') || text.contains('長崎')) {
+      return const GeoCoord(lat: 32.7503, lng: 129.8777);
+    }
+    if (text.contains('우레시노') || text.contains('다케오') || text.contains('사가') || text.contains('佐賀')) {
+      return const GeoCoord(lat: 33.0983, lng: 129.9895);
+    }
+    if (text.contains('후쿠오카') || text.contains('하카타') || text.contains('텐진') || text.contains('福岡')) {
+      return const GeoCoord(lat: 33.5902, lng: 130.4017);
+    }
+    if (text.contains('다자이후') || text.contains('太宰府')) {
+      return const GeoCoord(lat: 33.5214, lng: 130.5348);
+    }
+    if (text.contains('도쿄') || text.contains('東京')) {
+      return const GeoCoord(lat: 35.6762, lng: 139.6503);
+    }
+    if (text.contains('오사카') || text.contains('大阪')) {
+      return const GeoCoord(lat: 34.6937, lng: 135.5023);
+    }
     if (fallback != null) return fallback;
-    if (regionCode.toUpperCase() == 'GANGNEUNG') {
+    final upper = regionCode.toUpperCase();
+    if (upper == 'GANGNEUNG') {
       return const GeoCoord(lat: 37.7519, lng: 128.8761);
+    }
+    if (upper == 'KYUSHU' || upper == 'FUKUOKA' || upper == 'JP' || upper == 'JAPAN') {
+      return const GeoCoord(lat: 33.5902, lng: 130.4017);
+    }
+    if (upper == 'NAGASAKI') {
+      return const GeoCoord(lat: 32.7503, lng: 129.8777);
+    }
+    if (upper == 'SAGA') {
+      return const GeoCoord(lat: 33.2494, lng: 130.2988);
     }
     return const GeoCoord(lat: 33.4996, lng: 126.5312);
   }

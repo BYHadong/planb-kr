@@ -234,3 +234,55 @@ abstract interface class ShareSnapshotCodecService {
 
   TripPlan decodeTrip(String encodedToken);
 }
+
+/// PII-free single place item parsed from a Google Maps shared list.
+class GoogleMapsListPlaceItem {
+  const GoogleMapsListPlaceItem({
+    required this.name,
+    required this.address,
+    required this.coord,
+    required this.category,
+    required this.isIndoor,
+    this.isLocked = false,
+    this.note,
+    this.defaultTags = const <String>[],
+  });
+
+  final String name;
+  final String address;
+  final GeoCoord coord;
+  final EventCategory category;
+  final bool isIndoor;
+  final bool isLocked;
+  final String? note;
+  final List<String> defaultTags;
+}
+
+/// Preview produced by [GoogleMapsListImportService.parseSharedList].
+class GoogleMapsListImportPreview {
+  const GoogleMapsListImportPreview({
+    required this.listId,
+    required this.title,
+    required this.regionCode,
+    required this.items,
+    required this.draftPlan,
+    this.usedOfflineSeedFallback = false,
+    this.noticeMessageKo,
+  });
+
+  final String listId;
+  final String title;
+  final String regionCode;
+  final List<GoogleMapsListPlaceItem> items;
+  final TripPlan draftPlan;
+  final bool usedOfflineSeedFallback;
+  final String? noticeMessageKo;
+}
+
+/// On-device Google Maps shared-list to Plan A importer contract.
+abstract interface class GoogleMapsListImportService {
+  Future<GoogleMapsListImportPreview> parseSharedList({
+    required String sharedUrlOrText,
+    bool isOnline = true,
+  });
+}

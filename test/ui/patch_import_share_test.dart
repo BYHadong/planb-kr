@@ -587,12 +587,18 @@ void main() {
       );
 
       // Select SUV vehicle profile
-      await tester.tap(find.text('SUV·대형·승합'));
+      final suvChip = find.text('SUV·대형·승합');
+      await tester.ensureVisible(suvChip);
+      await tester.pumpAndSettle();
+      await tester.tap(suvChip);
       await tester.pumpAndSettle();
       expect(storage.savedTrip!.vehicleClass, VehicleSizeClass.suvLarge);
 
       // Scan sample Gmail inbox
-      await tester.tap(find.text('샘플 예약 메일 스캔하기'));
+      final scanBtn = find.text('샘플 예약 메일 스캔하기');
+      await tester.ensureVisible(scanBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(scanBtn);
       await tester.pumpAndSettle();
 
       expect(find.text('신라스테이 제주'), findsOneWidget);

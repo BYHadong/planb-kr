@@ -6,6 +6,7 @@ import '../../domain/models/geo_coord.dart';
 import '../../domain/repositories/service_contracts.dart';
 import '../../domain/services/address_smart_parser.dart';
 import '../../domain/services/korea_poi_directory.dart';
+import '../../domain/services/region_catalog.dart';
 
 /// Offline-first Korean address resolver combining [KoreaPoiDirectory],
 /// [AddressSmartParser], on-device GPS, and optional Nominatim KR geocoding.
@@ -24,7 +25,7 @@ class HybridKoreaAddressResolverService implements AddressResolverService {
 
   static const Map<String, String> _nominatimHeaders = <String, String>{
     'User-Agent': 'PlanBKR/1.0',
-    'Accept-Language': 'ko',
+    'Accept-Language': 'ko,ja',
   };
 
   @override
@@ -54,6 +55,7 @@ class HybridKoreaAddressResolverService implements AddressResolverService {
         httpClient != null) {
       final online = await _searchNominatim(
         query: trimmed,
+        regionCode: regionCode,
         near: near,
         limit: limit - results.length,
       );
@@ -111,7 +113,11 @@ class HybridKoreaAddressResolverService implements AddressResolverService {
     if (isOnline && httpClient != null) {
       final query = parsed.cleanAddress ?? rawInput.trim();
       if (query.length >= 2) {
-        final online = await _searchNominatim(query: query, limit: 1);
+        final online = await _searchNominatim(
+          query: query,
+          regionCode: regionCode,
+          limit: 1,
+        );
         if (online.isNotEmpty) {
           return online.first;
         }
@@ -244,20 +250,23 @@ class HybridKoreaAddressResolverService implements AddressResolverService {
 
   Future<List<ResolvedPlaceSuggestion>> _searchNominatim({
     required String query,
+    String? regionCode,
     GeoCoord? near,
     int limit = 5,
   }) async {
     final client = httpClient;
     if (client == null) return const <ResolvedPlaceSuggestion>[];
     try {
+      final countryCodes =
+          RegionCatalog.isJapanRegionCode(regionCode) ? 'jp' : 'kr,jp';
       final uri = Uri.https(
         'nominatim.openstreetmap.org',
         '/search',
         <String, String>{
           'q': query,
           'format': 'jsonv2',
-          'countrycodes': 'kr',
-          'accept-language': 'ko',
+          'countrycodes': countryCodes,
+          'accept-language': 'ko,ja',
           'limit': limit.toString(),
         },
       );

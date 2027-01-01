@@ -334,7 +334,7 @@ void main() {
           container.read(tripControllerProvider).activeTrip!.tripId;
       expect(
         container.read(tripControllerProvider).archivedTrips,
-        hasLength(1),
+        hasLength(2),
       );
 
       final created = await ctrl.createNewTrip(
@@ -379,7 +379,7 @@ void main() {
         () {
       final ctrl = container.read(tripControllerProvider.notifier);
       final state0 = container.read(tripControllerProvider);
-      expect(state0.allSavedTrips, hasLength(2));
+      expect(state0.allSavedTrips, hasLength(3));
       expect(state0.allAvailableTags, contains('오션뷰'));
       expect(state0.allAvailableTags, contains('강릉'));
 
