@@ -2,6 +2,7 @@ import '../models/enums.dart';
 import '../models/geo_coord.dart';
 import '../models/parking_candidate.dart';
 import '../models/place_candidate.dart';
+import '../models/public_api_config.dart';
 import '../models/reservation_draft.dart';
 import '../models/sync_queue_item.dart';
 import '../models/timeline_event.dart';
@@ -256,27 +257,85 @@ class GoogleMapsListPlaceItem {
   final bool isLocked;
   final String? note;
   final List<String> defaultTags;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'name': name,
+        'address': address,
+        'coord': coord.toJson(),
+        'category': category.toJson(),
+        'isIndoor': isIndoor,
+        if (isLocked) 'isLocked': true,
+        if (note != null && note!.isNotEmpty) 'note': note,
+        if (defaultTags.isNotEmpty) 'defaultTags': defaultTags,
+      };
+
+  factory GoogleMapsListPlaceItem.fromJson(Map<String, dynamic> json) {
+    final rawTags = json['defaultTags'];
+    return GoogleMapsListPlaceItem(
+      name: json['name'] as String,
+      address: json['address'] as String? ?? '',
+      coord: GeoCoord.fromJson(json['coord'] as Map<String, dynamic>),
+      category: EventCategory.fromJson(json['category'] as String),
+      isIndoor: json['isIndoor'] as bool? ?? false,
+      isLocked: json['isLocked'] as bool? ?? false,
+      note: json['note'] as String?,
+      defaultTags: rawTags is List<dynamic>
+          ? rawTags.map((e) => e.toString()).toList()
+          : const <String>[],
+    );
+  }
 }
 
 /// Preview produced by [GoogleMapsListImportService.parseSharedList].
 class GoogleMapsListImportPreview {
-  const GoogleMapsListImportPreview({
+  GoogleMapsListImportPreview({
     required this.listId,
     required this.title,
     required this.regionCode,
     required this.items,
     required this.draftPlan,
+    Set<int>? selectedIndices,
+    DateTime? customStartDate,
+    int? customTotalDays,
     this.usedOfflineSeedFallback = false,
     this.noticeMessageKo,
-  });
+  })  : selectedIndices = selectedIndices ??
+            Set<int>.unmodifiable(
+              List<int>.generate(items.length, (i) => i),
+            ),
+        customStartDate = customStartDate ?? draftPlan.startDate,
+        customTotalDays = customTotalDays ?? draftPlan.totalDays;
 
   final String listId;
   final String title;
   final String regionCode;
   final List<GoogleMapsListPlaceItem> items;
   final TripPlan draftPlan;
+  final Set<int> selectedIndices;
+  final DateTime customStartDate;
+  final int customTotalDays;
   final bool usedOfflineSeedFallback;
   final String? noticeMessageKo;
+
+  GoogleMapsListImportPreview copyWith({
+    Set<int>? selectedIndices,
+    DateTime? customStartDate,
+    int? customTotalDays,
+    TripPlan? draftPlan,
+  }) {
+    return GoogleMapsListImportPreview(
+      listId: listId,
+      title: title,
+      regionCode: regionCode,
+      items: items,
+      draftPlan: draftPlan ?? this.draftPlan,
+      selectedIndices: selectedIndices ?? this.selectedIndices,
+      customStartDate: customStartDate ?? this.customStartDate,
+      customTotalDays: customTotalDays ?? this.customTotalDays,
+      usedOfflineSeedFallback: usedOfflineSeedFallback,
+      noticeMessageKo: noticeMessageKo,
+    );
+  }
 }
 
 /// On-device Google Maps shared-list to Plan A importer contract.
@@ -285,4 +344,11 @@ abstract interface class GoogleMapsListImportService {
     required String sharedUrlOrText,
     bool isOnline = true,
   });
+}
+
+/// Local on-device storage contract for optional public API keys.
+abstract interface class ApiConfigStorageService {
+  Future<PublicApiConfig> loadApiConfig();
+
+  Future<void> saveApiConfig(PublicApiConfig config);
 }

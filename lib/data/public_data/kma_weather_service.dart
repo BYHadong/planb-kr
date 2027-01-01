@@ -3,22 +3,33 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../domain/models/enums.dart';
+import '../../domain/models/public_api_config.dart';
 import '../../domain/models/weather_snapshot.dart';
 import '../../domain/repositories/service_contracts.dart';
 import '../../domain/services/region_catalog.dart';
 
-/// KMA (기상청 단기예보) & Japan (Open-Meteo / JMA Bosai) weather service
+/// KMA (기상청 단기예보) & Open-Meteo / JMA Bosai weather service
 /// with offline/demo regional fallback.
 class KmaWeatherService implements WeatherService {
   KmaWeatherService({
     this.httpClient,
     this.serviceKey,
     this.enableLiveJapanWeather = false,
+    this.enableLiveKeylessWeather = false,
+    this.apiConfigGetter,
   });
 
   final http.Client? httpClient;
   final String? serviceKey;
   final bool enableLiveJapanWeather;
+  final bool enableLiveKeylessWeather;
+  final PublicApiConfig Function()? apiConfigGetter;
+
+  String get _effectiveServiceKey {
+    final direct = serviceKey?.trim() ?? '';
+    if (direct.isNotEmpty) return direct;
+    return apiConfigGetter?.call().dataGoKrServiceKey.trim() ?? '';
+  }
 
   @override
   Future<WeatherSnapshot> fetchCurrentWeather({
@@ -39,9 +50,16 @@ class KmaWeatherService implements WeatherService {
       );
     }
 
-    if (RegionCatalog.isJapanRegionCode(normalized)) {
-      if (enableLiveJapanWeather && httpClient != null) {
-        final openMeteo = await _fetchOpenMeteo(normalized, regionLabel, now);
+    final isJp = RegionCatalog.isJapanRegionCode(normalized);
+    if (isJp) {
+      if ((enableLiveJapanWeather || enableLiveKeylessWeather) &&
+          httpClient != null) {
+        final openMeteo = await _fetchOpenMeteo(
+          normalized,
+          regionLabel,
+          now,
+          timezone: 'Asia/Tokyo',
+        );
         if (openMeteo != null) return openMeteo;
         final jma = await _fetchJmaBosai(normalized, regionLabel, now);
         if (jma != null) return jma;
@@ -49,16 +67,15 @@ class KmaWeatherService implements WeatherService {
       return _offlineSnapshot(normalized, regionLabel, now);
     }
 
-    if (httpClient != null &&
-        serviceKey != null &&
-        serviceKey!.trim().isNotEmpty) {
+    final effectiveKey = _effectiveServiceKey;
+    if (httpClient != null && effectiveKey.isNotEmpty) {
       try {
         final grid = _gridForRegion(normalized);
         final uri = Uri.https(
           'apis.data.go.kr',
           '/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst',
           <String, String>{
-            'serviceKey': serviceKey!.trim(),
+            'serviceKey': effectiveKey,
             'numOfRows': '10',
             'pageNo': '1',
             'dataType': 'JSON',
@@ -76,8 +93,18 @@ class KmaWeatherService implements WeatherService {
           if (parsed != null) return parsed;
         }
       } catch (_) {
-        // Fall through cleanly to offline regional snapshot.
+        // Fall through cleanly to keyless Open-Meteo / offline snapshot.
       }
+    }
+
+    if (enableLiveKeylessWeather && httpClient != null) {
+      final openMeteoKr = await _fetchOpenMeteo(
+        normalized,
+        regionLabel,
+        now,
+        timezone: 'Asia/Seoul',
+      );
+      if (openMeteoKr != null) return openMeteoKr;
     }
 
     return _offlineSnapshot(normalized, regionLabel, now);
@@ -162,8 +189,9 @@ class KmaWeatherService implements WeatherService {
   Future<WeatherSnapshot?> _fetchOpenMeteo(
     String regionCode,
     String regionLabel,
-    DateTime now,
-  ) async {
+    DateTime now, {
+    String timezone = 'Asia/Tokyo',
+  }) async {
     try {
       final coord = RegionCatalog.defaultCoordForRegion(regionCode);
       final uri = Uri.https(
@@ -175,7 +203,7 @@ class KmaWeatherService implements WeatherService {
           'current': 'temperature_2m,precipitation,weather_code',
           'hourly': 'precipitation_probability',
           'forecast_days': '1',
-          'timezone': 'Asia/Tokyo',
+          'timezone': timezone,
         },
       );
       final response = await httpClient!.get(uri).timeout(

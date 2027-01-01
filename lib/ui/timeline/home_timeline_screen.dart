@@ -10,10 +10,14 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/timeline_event.dart';
+import '../../domain/models/travel_segment.dart';
+import '../../domain/repositories/service_contracts.dart';
 import '../../domain/services/region_catalog.dart';
+import '../../domain/services/timeline_segment_calculator.dart';
 import '../sheets/event_editor_sheet.dart';
 import '../sheets/parking_alternatives_sheet.dart';
 import '../sheets/plan_b_trigger_sheet.dart';
+import '../widgets/mood_tile_image.dart';
 import '../widgets/nav_app_picker_sheet.dart';
 import '../widgets/planb_icons.dart';
 import '../widgets/responsive_center.dart';
@@ -119,6 +123,31 @@ class HomeTimelineScreen extends ConsumerWidget {
         ),
         actions: <Widget>[
           Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Tooltip(
+              message: '내 여행',
+              child: SizedBox(
+                width: 36,
+                height: 36,
+                child: Material(
+                  color: colors.surfaceMuted,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: InkWell(
+                    onTap: () => _pushRoute(context, AppRoutes.trips),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Icon(
+                      Icons.luggage_rounded,
+                      size: 18,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
             padding: const EdgeInsets.only(right: AppTokens.spaceMd),
             child: SizedBox(
               height: 36,
@@ -195,12 +224,23 @@ class HomeTimelineScreen extends ConsumerWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: _DayPill(
+                                label: '전체',
+                                selected: state.showAllDays,
+                                onTap: () => ref
+                                    .read(tripControllerProvider.notifier)
+                                    .setShowAllDays(true),
+                              ),
+                            ),
                             for (var i = 0; i < dayCount; i++)
                               Padding(
                                 padding: const EdgeInsets.only(right: 6),
                                 child: _DayPill(
                                   label: '${i + 1}일차',
-                                  selected: state.selectedDayIndex == i,
+                                  selected: !state.showAllDays &&
+                                      state.selectedDayIndex == i,
                                   onTap: () => ref
                                       .read(tripControllerProvider.notifier)
                                       .selectDay(i),
@@ -250,11 +290,66 @@ class HomeTimelineScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppTokens.spaceMd),
 
-                  // Light horizontal situation chips
+                  // Light horizontal situation chips (+ 후보 장소 drawer when pool exists)
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: <Widget>[
+                        if (trip != null && trip.savedPoolPlaces.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              right: AppTokens.spaceSm,
+                            ),
+                            child: SizedBox(
+                              height: 40,
+                              child: Material(
+                                color: colors.flexBg,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(AppTokens.radiusXl),
+                                  side: BorderSide(
+                                    color:
+                                        colors.primary.withValues(alpha: 0.3),
+                                  ),
+                                ),
+                                child: InkWell(
+                                  onTap: () => _SavedPoolPlacesSheet.show(
+                                    context,
+                                    places: trip.savedPoolPlaces,
+                                    targetDayIndex: state.selectedDayIndex,
+                                  ),
+                                  borderRadius:
+                                      BorderRadius.circular(AppTokens.radiusXl),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        Icon(
+                                          Icons.bookmark_added_outlined,
+                                          size: 16,
+                                          color: colors.primary,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          '후보 장소 ${trip.savedPoolPlaces.length}곳',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w800,
+                                            color: colors.primary,
+                                            fontFeatures:
+                                                AppTokens.tabularFigures,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         for (final chip in TriggerVariableChip.values)
                           Padding(
                             padding: const EdgeInsets.only(
@@ -282,8 +377,47 @@ class HomeTimelineScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppTokens.spaceLg),
 
-                  // Itinerary timeline events
-                  if (dayEvents.isEmpty)
+                  // Itinerary timeline events (single day vs all days grouped)
+                  if (state.showAllDays && trip != null)
+                    for (var d = 0; d < trip.totalDays; d++) ...<Widget>[
+                      Padding(
+                        padding: EdgeInsets.only(
+                          top: d == 0 ? 0 : AppTokens.spaceLg,
+                          bottom: AppTokens.spaceSm,
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.flexBg,
+                                borderRadius:
+                                    BorderRadius.circular(AppTokens.radiusXs),
+                              ),
+                              child: Text(
+                                '${d + 1}일차 · ${trip.dateForDayIndex(d).month.toString().padLeft(2, '0')}/${trip.dateForDayIndex(d).day.toString().padLeft(2, '0')}',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: colors.primary,
+                                  fontFeatures: AppTokens.tabularFigures,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ..._buildDayCards(
+                        context,
+                        ref,
+                        events: trip.eventsForDay(d),
+                        isRainy: isRainy,
+                      ),
+                    ]
+                  else if (dayEvents.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 48),
                       child: Center(
@@ -297,50 +431,13 @@ class HomeTimelineScreen extends ConsumerWidget {
                       ),
                     )
                   else
-                    for (var index = 0; index < dayEvents.length; index++) ...<Widget>[
-                      TimelineEventCard(
-                        event: dayEvents[index],
-                        isRainyContext: isRainy,
-                        onNavigate: () => _handleNavigate(
-                          context,
-                          ref,
-                          dayEvents[index],
-                        ),
-                        onOpenParking: () => ParkingAlternativesSheet.show(
-                          context,
-                          targetEvent: dayEvents[index],
-                        ),
-                        onQuickReplace: !dayEvents[index].isLocked
-                            ? () => PlanBTriggerSheet.show(
-                                  context,
-                                  focusEvent: dayEvents[index],
-                                )
-                            : null,
-                        onEdit: () => EventEditorSheet.show(
-                          context,
-                          existingEvent: dayEvents[index],
-                          defaultDayIndex: dayEvents[index].dayIndex,
-                        ),
-                        onToggleLock: () => ref
-                            .read(tripControllerProvider.notifier)
-                            .toggleEventLock(dayEvents[index].id),
-                        onDelete: () => _confirmDeleteEvent(
-                          context,
-                          ref,
-                          dayEvents[index],
-                        ),
-                        onTagTap: (tag) {
-                          final controller =
-                              ref.read(tripControllerProvider.notifier);
-                          controller.clearMemoryFilters();
-                          controller.toggleMemoryTag(tag);
-                          final router = GoRouter.maybeOf(context);
-                          router?.go(AppRoutes.memories);
-                        },
-                      ),
-                      if (index < daySegments.length)
-                        TravelConnectorRow(segment: daySegments[index]),
-                    ],
+                    ..._buildDayCards(
+                      context,
+                      ref,
+                      events: dayEvents,
+                      isRainy: isRainy,
+                      precomputedSegments: daySegments,
+                    ),
                 ],
               ),
             ),
@@ -348,6 +445,55 @@ class HomeTimelineScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  List<Widget> _buildDayCards(
+    BuildContext context,
+    WidgetRef ref, {
+    required List<TimelineEvent> events,
+    required bool isRainy,
+    List<TravelSegment>? precomputedSegments,
+  }) {
+    final segments = precomputedSegments ??
+        TimelineSegmentCalculator.computeSegments(events);
+    final widgets = <Widget>[];
+    for (var index = 0; index < events.length; index++) {
+      final event = events[index];
+      widgets.add(
+        TimelineEventCard(
+          event: event,
+          isRainyContext: isRainy,
+          onNavigate: () => _handleNavigate(context, ref, event),
+          onOpenParking: () => ParkingAlternativesSheet.show(
+            context,
+            targetEvent: event,
+          ),
+          onQuickReplace: !event.isLocked
+              ? () => PlanBTriggerSheet.show(context, focusEvent: event)
+              : null,
+          onEdit: () => EventEditorSheet.show(
+            context,
+            existingEvent: event,
+            defaultDayIndex: event.dayIndex,
+          ),
+          onToggleLock: () => ref
+              .read(tripControllerProvider.notifier)
+              .toggleEventLock(event.id),
+          onDelete: () => _confirmDeleteEvent(context, ref, event),
+          onTagTap: (tag) {
+            final controller = ref.read(tripControllerProvider.notifier);
+            controller.clearMemoryFilters();
+            controller.toggleMemoryTag(tag);
+            final router = GoRouter.maybeOf(context);
+            router?.go(AppRoutes.memories);
+          },
+        ),
+      );
+      if (index < segments.length) {
+        widgets.add(TravelConnectorRow(segment: segments[index]));
+      }
+    }
+    return widgets;
   }
 
   void _pushRoute(BuildContext context, String route) {
@@ -607,6 +753,206 @@ class _PromptPillBar extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Modal sheet displaying unscheduled saved Google Maps pool places so users
+/// can add any place onto the active day in 1 tap.
+class _SavedPoolPlacesSheet extends ConsumerStatefulWidget {
+  const _SavedPoolPlacesSheet({
+    required this.places,
+    required this.targetDayIndex,
+  });
+
+  final List<GoogleMapsListPlaceItem> places;
+  final int targetDayIndex;
+
+  static Future<void> show(
+    BuildContext context, {
+    required List<GoogleMapsListPlaceItem> places,
+    required int targetDayIndex,
+  }) {
+    return showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 760),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppTokens.radiusXl),
+        ),
+      ),
+      builder: (_) => _SavedPoolPlacesSheet(
+        places: places,
+        targetDayIndex: targetDayIndex,
+      ),
+    );
+  }
+
+  @override
+  ConsumerState<_SavedPoolPlacesSheet> createState() =>
+      _SavedPoolPlacesSheetState();
+}
+
+class _SavedPoolPlacesSheetState extends ConsumerState<_SavedPoolPlacesSheet> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final q = _query.trim().toLowerCase();
+    final filtered = q.isEmpty
+        ? widget.places
+        : widget.places
+            .where((p) =>
+                p.name.toLowerCase().contains(q) ||
+                p.address.toLowerCase().contains(q))
+            .toList();
+
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppTokens.spaceLg,
+            AppTokens.spaceMd,
+            AppTokens.spaceLg,
+            AppTokens.spaceLg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colors.border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppTokens.spaceMd),
+              Text(
+                '후보 장소 (${widget.places.length}곳)',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: colors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${widget.targetDayIndex + 1}일차 일정에 바로 추가할 수 있어요.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: colors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: AppTokens.spaceMd),
+              TextField(
+                onChanged: (v) => setState(() => _query = v),
+                decoration: const InputDecoration(
+                  hintText: '장소명 · 주소 검색',
+                  prefixIcon: Icon(Icons.search_rounded),
+                ),
+              ),
+              const SizedBox(height: AppTokens.spaceMd),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) {
+                    final item = filtered[index];
+                    final stub = TimelineEvent(
+                      id: 'pool_prev_$index',
+                      dayIndex: widget.targetDayIndex,
+                      title: item.name,
+                      subtitle: '',
+                      category: item.category,
+                      startTime: DateTime.now(),
+                      endTime: DateTime.now().add(const Duration(hours: 1)),
+                      coord: item.coord,
+                      address: item.address,
+                      isLocked: item.isLocked,
+                      isIndoor: item.isIndoor,
+                      source: ReservationSource.googleMapsList,
+                      tags: item.defaultTags,
+                    );
+                    return Row(
+                      children: <Widget>[
+                        MoodTileImage.forEvent(
+                          event: stub,
+                          size: 44,
+                          borderRadius: 10,
+                          showLockSeal: item.isLocked,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                item.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: colors.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                item.address,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: colors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          height: 40,
+                          child: OutlinedButton(
+                            onPressed: () async {
+                              await ref
+                                  .read(tripControllerProvider.notifier)
+                                  .addSavedPoolPlaceToTimeline(
+                                    item,
+                                    dayIndex: widget.targetDayIndex,
+                                  );
+                              if (!context.mounted) return;
+                              Navigator.of(context).pop();
+                            },
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 40),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 10),
+                            ),
+                            child: const Text(
+                              '일정에 추가',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ),

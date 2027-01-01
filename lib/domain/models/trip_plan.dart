@@ -1,3 +1,4 @@
+import '../repositories/service_contracts.dart';
 import 'enums.dart';
 import 'timeline_event.dart';
 
@@ -13,6 +14,7 @@ class TripPlan {
     required this.searchRadiusKm,
     this.calendarSyncEnabled = true,
     required this.events,
+    this.savedPoolPlaces = const <GoogleMapsListPlaceItem>[],
     required this.updatedAt,
   });
 
@@ -25,7 +27,15 @@ class TripPlan {
   final double searchRadiusKm;
   final bool calendarSyncEnabled;
   final List<TimelineEvent> events;
+  final List<GoogleMapsListPlaceItem> savedPoolPlaces;
   final DateTime updatedAt;
+
+  DateTime get endDate =>
+      startDate.add(Duration(days: (totalDays - 1).clamp(0, 365)));
+
+  DateTime dateForDayIndex(int dayIndex) =>
+      DateTime(startDate.year, startDate.month, startDate.day)
+          .add(Duration(days: dayIndex));
 
   /// Returns events for [dayIndex] sorted chronologically by `startTime`.
   List<TimelineEvent> eventsForDay(int dayIndex) {
@@ -44,6 +54,7 @@ class TripPlan {
     double? searchRadiusKm,
     bool? calendarSyncEnabled,
     List<TimelineEvent>? events,
+    List<GoogleMapsListPlaceItem>? savedPoolPlaces,
     DateTime? updatedAt,
   }) {
     return TripPlan(
@@ -56,6 +67,7 @@ class TripPlan {
       searchRadiusKm: searchRadiusKm ?? this.searchRadiusKm,
       calendarSyncEnabled: calendarSyncEnabled ?? this.calendarSyncEnabled,
       events: events ?? this.events,
+      savedPoolPlaces: savedPoolPlaces ?? this.savedPoolPlaces,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -70,11 +82,15 @@ class TripPlan {
         'searchRadiusKm': searchRadiusKm,
         'calendarSyncEnabled': calendarSyncEnabled,
         'events': events.map((e) => e.toJson()).toList(),
+        if (savedPoolPlaces.isNotEmpty)
+          'savedPoolPlaces':
+              savedPoolPlaces.map((e) => e.toJson()).toList(),
         'updatedAt': updatedAt.toIso8601String(),
       };
 
   factory TripPlan.fromJson(Map<String, dynamic> json) {
     final rawEvents = json['events'] as List<dynamic>? ?? const [];
+    final rawPool = json['savedPoolPlaces'];
     return TripPlan(
       tripId: json['tripId'] as String,
       title: json['title'] as String,
@@ -87,6 +103,12 @@ class TripPlan {
       events: rawEvents
           .map((e) => TimelineEvent.fromJson(e as Map<String, dynamic>))
           .toList(),
+      savedPoolPlaces: rawPool is List<dynamic>
+          ? rawPool
+              .whereType<Map<String, dynamic>>()
+              .map(GoogleMapsListPlaceItem.fromJson)
+              .toList()
+          : const <GoogleMapsListPlaceItem>[],
       updatedAt: DateTime.parse(json['updatedAt'] as String),
     );
   }

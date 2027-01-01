@@ -223,6 +223,242 @@ class GoogleMapsListImportServiceImpl implements GoogleMapsListImportService {
     );
   }
 
+  /// Builds a conflict-free [TripPlan] from the user's selected subset,
+  /// custom start date, and custom trip duration.
+  ///
+  /// Always attaches the full saved place list to `savedPoolPlaces` so
+  /// unselected items remain one-tap addable inside the trip editor.
+  TripPlan buildPlanFromSelection({
+    required GoogleMapsListImportPreview preview,
+    bool preferCuratedKyushu = false,
+  }) {
+    final startDate = DateTime(
+      preview.customStartDate.year,
+      preview.customStartDate.month,
+      preview.customStartDate.day,
+    );
+    final totalDays = preview.customTotalDays.clamp(1, 30);
+    final isKnownKyushu = preview.listId == JapanKyushuSeedData.listId ||
+        preview.title == JapanKyushuSeedData.listTitle;
+    final allSelected = preview.selectedIndices.length == preview.items.length;
+
+    if (isKnownKyushu &&
+        (preferCuratedKyushu || (allSelected && totalDays == 4))) {
+      final basePlan = JapanKyushuSeedData.kyushuTrip();
+      final delta = startDate.difference(
+        DateTime(
+          basePlan.startDate.year,
+          basePlan.startDate.month,
+          basePlan.startDate.day,
+        ),
+      );
+      final shiftedEvents = basePlan.events
+          .map(
+            (e) => e.copyWith(
+              startTime: e.startTime.add(delta),
+              endTime: e.endTime.add(delta),
+            ),
+          )
+          .toList();
+      return basePlan.copyWith(
+        startDate: startDate,
+        totalDays: 4,
+        events: shiftedEvents,
+        savedPoolPlaces: preview.items,
+        updatedAt: DateTime.now(),
+      );
+    }
+
+    final selectedItems = <GoogleMapsListPlaceItem>[];
+    final sortedIndices = preview.selectedIndices.toList()..sort();
+    for (final idx in sortedIndices) {
+      if (idx >= 0 && idx < preview.items.length) {
+        selectedItems.add(preview.items[idx]);
+      }
+    }
+
+    final parkingItems = <GoogleMapsListPlaceItem>[];
+    final rentalItems = <GoogleMapsListPlaceItem>[];
+    final stayItems = <GoogleMapsListPlaceItem>[];
+    final flexItems = <GoogleMapsListPlaceItem>[];
+
+    for (final item in selectedItems) {
+      final lower = item.name.toLowerCase();
+      if (lower.contains('주차장') || lower.contains('駐車場')) {
+        parkingItems.add(item);
+      } else if (item.category == EventCategory.carRental) {
+        rentalItems.add(item);
+      } else if (item.category == EventCategory.accommodation) {
+        stayItems.add(item);
+      } else {
+        flexItems.add(item);
+      }
+    }
+
+    ParkingCandidate? findParking(GoogleMapsListPlaceItem target) {
+      for (final p in parkingItems) {
+        if (target.coord.distanceKmTo(p.coord) <= 1.2) {
+          return ParkingCandidate(
+            id: 'gmaps_park_${p.name.hashCode.abs()}',
+            name: p.name,
+            isPublic: true,
+            address: p.address,
+            coord: p.coord,
+            feeSummary: '현장 확인',
+            supportedVehicles: VehicleSizeClass.values,
+            walkingMetersToTarget: target.coord.estimateWalkMetersTo(p.coord),
+            walkingMinutesToTarget: target.coord.estimateWalkMinutesTo(p.coord),
+          );
+        }
+      }
+      return null;
+    }
+
+    final events = <TimelineEvent>[];
+    final flexSlots = <(int hour, int minute, int duration)>[
+      (10, 0, 60),
+      (11, 30, 60),
+      (13, 30, 75),
+      (15, 15, 75),
+      (18, 30, 60),
+      (20, 0, 60),
+    ];
+
+    // 1. Rental pickup on Day 0 (09:30 - 10:00) & return on last day (17:15 - 18:00).
+    if (rentalItems.isNotEmpty) {
+      final hub = rentalItems.first;
+      events.add(
+        TimelineEvent(
+          id: 'gmaps_pickup_${preview.listId}',
+          dayIndex: 0,
+          title: '${hub.name} 인수',
+          subtitle: '구글 지도 리스트 · 고정 예약',
+          category: EventCategory.carRental,
+          startTime: DateTime(startDate.year, startDate.month, startDate.day, 9, 30),
+          endTime: DateTime(startDate.year, startDate.month, startDate.day, 10, 0),
+          coord: hub.coord,
+          address: hub.address,
+          isLocked: true,
+          isIndoor: hub.isIndoor,
+          priority: 5,
+          source: ReservationSource.googleMapsList,
+          tags: hub.defaultTags,
+        ),
+      );
+      final lastDayIdx = totalDays - 1;
+      final lastDate = startDate.add(Duration(days: lastDayIdx));
+      events.add(
+        TimelineEvent(
+          id: 'gmaps_return_${preview.listId}',
+          dayIndex: lastDayIdx,
+          title: '${hub.name} 반납 마감',
+          subtitle: '구글 지도 리스트 · 반납 마감',
+          category: EventCategory.carRental,
+          startTime: DateTime(lastDate.year, lastDate.month, lastDate.day, 17, 15),
+          endTime: DateTime(lastDate.year, lastDate.month, lastDate.day, 18, 0),
+          coord: hub.coord,
+          address: hub.address,
+          isLocked: true,
+          isIndoor: hub.isIndoor,
+          priority: 5,
+          source: ReservationSource.googleMapsList,
+          tags: hub.defaultTags,
+        ),
+      );
+    }
+
+    // 2. Accommodation LOCK check-ins (17:00 - 18:00, shifted on last day if rental return exists).
+    for (var i = 0; i < stayItems.length; i++) {
+      final stay = stayItems[i];
+      final dayIdx = i.clamp(0, totalDays - 1);
+      final dayDate = startDate.add(Duration(days: dayIdx));
+      final hasReturnConflict =
+          rentalItems.isNotEmpty && dayIdx == totalDays - 1;
+      final startHour = hasReturnConflict ? 16 : 17;
+      final endHour = hasReturnConflict ? 17 : 18;
+      events.add(
+        TimelineEvent(
+          id: 'gmaps_stay_${preview.listId}_$i',
+          dayIndex: dayIdx,
+          title: stay.name,
+          subtitle: stay.note ?? '구글 지도 리스트 · 숙소 체크인',
+          category: EventCategory.accommodation,
+          startTime: DateTime(dayDate.year, dayDate.month, dayDate.day, startHour, 0),
+          endTime: DateTime(dayDate.year, dayDate.month, dayDate.day, endHour, 0),
+          coord: stay.coord,
+          address: stay.address,
+          isLocked: true,
+          isIndoor: true,
+          priority: 5,
+          source: ReservationSource.googleMapsList,
+          attachedParking: findParking(stay),
+          notes: stay.note,
+          tags: stay.defaultTags,
+        ),
+      );
+    }
+
+    // 3. Distribute FLEX places across available non-overlapping slots.
+    var slotCounter = 0;
+    for (var i = 0; i < flexItems.length; i++) {
+      final item = flexItems[i];
+      final maxSlotsTotal = totalDays * flexSlots.length;
+      if (slotCounter >= maxSlotsTotal) break;
+
+      final dayIdx = (slotCounter ~/ flexSlots.length).clamp(0, totalDays - 1);
+      final slotIdx = slotCounter % flexSlots.length;
+      slotCounter++;
+      final dayDate = startDate.add(Duration(days: dayIdx));
+      final (hour, minute, duration) = flexSlots[slotIdx];
+      final start = DateTime(dayDate.year, dayDate.month, dayDate.day, hour, minute);
+      final end = start.add(Duration(minutes: duration));
+
+      events.add(
+        TimelineEvent(
+          id: 'gmaps_flex_${preview.listId}_$i',
+          dayIndex: dayIdx,
+          title: item.name,
+          subtitle: item.note ?? '구글 지도 리스트',
+          category: item.category,
+          startTime: start,
+          endTime: end,
+          coord: item.coord,
+          address: item.address,
+          isLocked: item.isLocked,
+          isIndoor: item.isIndoor,
+          priority: item.isLocked ? 5 : 3,
+          source: ReservationSource.googleMapsList,
+          attachedParking: findParking(item),
+          notes: item.note,
+          tags: item.defaultTags,
+        ),
+      );
+    }
+
+    events.sort((a, b) {
+      final dayCmp = a.dayIndex.compareTo(b.dayIndex);
+      if (dayCmp != 0) return dayCmp;
+      return a.startTime.compareTo(b.startTime);
+    });
+
+    return TripPlan(
+      tripId: 'trip_${preview.listId}',
+      title: preview.title,
+      regionCode: preview.regionCode,
+      startDate: startDate,
+      totalDays: totalDays,
+      vehicleClass: RegionCatalog.isJapanRegionCode(preview.regionCode)
+          ? VehicleSizeClass.compact
+          : VehicleSizeClass.sedan,
+      searchRadiusKm: RegionCatalog.isJapanRegionCode(preview.regionCode)
+          ? 12.0
+          : 8.0,
+      events: events,
+      savedPoolPlaces: preview.items,
+      updatedAt: DateTime.now(),
+    );
+  }
+
   ({EventCategory category, bool isIndoor, bool isLocked, List<String> tags})
       _classifyItem({
     required String name,

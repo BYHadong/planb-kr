@@ -430,6 +430,145 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
                       ),
                     ],
                     const SizedBox(height: 10),
+                    // Interactive schedule controls: start date & day count stepper
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            final picked = await showDatePicker(
+                              context: context,
+                              initialDate: preview.customStartDate,
+                              firstDate: DateTime(2024),
+                              lastDate: DateTime(2032),
+                            );
+                            if (picked != null) {
+                              ref
+                                  .read(tripControllerProvider.notifier)
+                                  .updateGoogleMapsPreviewSchedule(
+                                    startDate: picked,
+                                  );
+                            }
+                          },
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 40),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                          ),
+                          icon: const Icon(
+                            Icons.calendar_today_rounded,
+                            size: 15,
+                          ),
+                          label: Text(
+                            '시작일 ${preview.customStartDate.year}.${preview.customStartDate.month.toString().padLeft(2, '0')}.${preview.customStartDate.day.toString().padLeft(2, '0')}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontFeatures: AppTokens.tabularFigures,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          decoration: BoxDecoration(
+                            color: colors.surface,
+                            borderRadius:
+                                BorderRadius.circular(AppTokens.radiusSm),
+                            border: Border.all(color: colors.border),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                tooltip: '일수 줄이기',
+                                onPressed: preview.customTotalDays > 1
+                                    ? () => ref
+                                        .read(tripControllerProvider.notifier)
+                                        .updateGoogleMapsPreviewSchedule(
+                                          totalDays:
+                                              preview.customTotalDays - 1,
+                                        )
+                                    : null,
+                                icon: const Icon(Icons.remove_rounded, size: 17),
+                              ),
+                              Text(
+                                '${preview.customTotalDays}일',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  fontFeatures: AppTokens.tabularFigures,
+                                ),
+                              ),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                tooltip: '일수 늘리기',
+                                onPressed: preview.customTotalDays < 14
+                                    ? () => ref
+                                        .read(tripControllerProvider.notifier)
+                                        .updateGoogleMapsPreviewSchedule(
+                                          totalDays:
+                                              preview.customTotalDays + 1,
+                                        )
+                                    : null,
+                                icon: const Icon(Icons.add_rounded, size: 17),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ActionChip(
+                          label: const Text(
+                            '전체 선택',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                          onPressed: () => ref
+                              .read(tripControllerProvider.notifier)
+                              .setAllGoogleMapsPreviewItems(true),
+                        ),
+                        ActionChip(
+                          label: const Text(
+                            '전체 해제',
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                          onPressed: () => ref
+                              .read(tripControllerProvider.notifier)
+                              .setAllGoogleMapsPreviewItems(false),
+                        ),
+                        if (RegionCatalog.isJapanRegionCode(preview.regionCode))
+                          ActionChip(
+                            label: const Text(
+                              '추천 18곳 프리셋',
+                              style: TextStyle(fontSize: 11.5),
+                            ),
+                            backgroundColor: colors.flexBg,
+                            labelStyle: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: colors.primary,
+                            ),
+                            onPressed: () => ref
+                                .read(tripControllerProvider.notifier)
+                                .applyRecommendedKyushuPresetSelection(),
+                          ),
+                        Text(
+                          '선택 ${preview.selectedIndices.length}/${preview.items.length}',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: colors.primary,
+                            fontFeatures: AppTokens.tabularFigures,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxHeight: 240),
                       child: ListView.separated(
@@ -438,14 +577,16 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
                         separatorBuilder: (_, _) => const SizedBox(height: 6),
                         itemBuilder: (context, index) {
                           final item = preview.items[index];
+                          final isSelected =
+                              preview.selectedIndices.contains(index);
                           final stubEvent = TimelineEvent(
                             id: 'gmaps_prev_$index',
                             dayIndex: 0,
                             title: item.name,
                             subtitle: '',
                             category: item.category,
-                            startTime: preview.draftPlan.startDate,
-                            endTime: preview.draftPlan.startDate
+                            startTime: preview.customStartDate,
+                            endTime: preview.customStartDate
                                 .add(const Duration(hours: 1)),
                             coord: item.coord,
                             address: item.address,
@@ -454,65 +595,85 @@ class _ImportLockScreenState extends ConsumerState<ImportLockScreen> {
                             source: ReservationSource.googleMapsList,
                             tags: item.defaultTags,
                           );
-                          return Row(
-                            children: [
-                              MoodTileImage.forEvent(
-                                event: stubEvent,
-                                size: 36,
-                                borderRadius: 8,
-                                showLockSeal: item.isLocked,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color: colors.textPrimary,
-                                      ),
-                                    ),
-                                    Text(
-                                      item.address,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: colors.textMuted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: item.isLocked
-                                      ? colors.lockSealBg
-                                      : colors.surfaceMuted,
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
-                                child: Text(
-                                  item.isLocked ? 'LOCK' : item.category.label,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                    color: item.isLocked
-                                        ? colors.lockSealFg
-                                        : colors.textSecondary,
+                          return InkWell(
+                            onTap: () => ref
+                                .read(tripControllerProvider.notifier)
+                                .toggleGoogleMapsPreviewItem(index),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: 28,
+                                  height: 28,
+                                  child: Checkbox(
+                                    value: isSelected,
+                                    onChanged: (_) => ref
+                                        .read(tripControllerProvider.notifier)
+                                        .toggleGoogleMapsPreviewItem(index),
                                   ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 4),
+                                MoodTileImage.forEvent(
+                                  event: stubEvent,
+                                  size: 36,
+                                  borderRadius: 8,
+                                  showLockSeal: item.isLocked,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                          color: colors.textPrimary,
+                                        ),
+                                      ),
+                                      Text(
+                                        item.address,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: colors.textMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: item.isLocked
+                                        ? colors.lockSealBg
+                                        : colors.surfaceMuted,
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
+                                  child: Text(
+                                    item.isLocked
+                                        ? 'LOCK'
+                                        : item.category.label,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      color: item.isLocked
+                                          ? colors.lockSealFg
+                                          : colors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           );
                         },
                       ),

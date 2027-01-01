@@ -12,6 +12,7 @@ import '../ui/settings/trip_share_settings_screen.dart';
 import '../ui/shared_view/shared_read_only_screen.dart';
 import '../ui/shell/planb_shell_scaffold.dart';
 import '../ui/timeline/home_timeline_screen.dart';
+import '../ui/trips/trips_hub_screen.dart';
 
 /// Riverpod-managed [GoRouter] instance disposed automatically with scope.
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -111,6 +112,11 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.home}) {
         builder: (context, state) => SharedReadOnlyScreen(
           encodedToken: state.uri.queryParameters['data'],
         ),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.trips,
+        builder: (context, state) => const TripsHubScreen(),
       ),
     ],
   );

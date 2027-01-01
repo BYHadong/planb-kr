@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../data/demo/demo_trips_data.dart';
 import '../../domain/models/enums.dart';
+import '../../domain/models/public_api_config.dart';
 import '../../domain/models/trip_plan.dart';
 import '../widgets/planb_icons.dart';
 import '../widgets/responsive_center.dart';
@@ -368,6 +369,19 @@ class TripShareSettingsScreen extends ConsumerWidget {
                         width: double.infinity,
                         height: 46,
                         child: OutlinedButton.icon(
+                          onPressed: () => context.push(AppRoutes.trips),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 46),
+                          ),
+                          icon: const Icon(Icons.luggage_rounded, size: 18),
+                          label: const Text('전체 여행 보관함 열기'),
+                        ),
+                      ),
+                      const SizedBox(height: AppTokens.spaceSm),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 46,
+                        child: OutlinedButton.icon(
                           onPressed: () => _showCreateTripDialog(context, ref),
                           style: OutlinedButton.styleFrom(
                             minimumSize: const Size(0, 46),
@@ -641,6 +655,10 @@ class TripShareSettingsScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: AppTokens.spaceLg),
+
+              // 4. Optional official public-data & Kakao Local API keys card
+              const _PublicApiConfigCard(),
             ],
           ),
         ),
@@ -772,6 +790,242 @@ class _VehiclePill extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PublicApiConfigCard extends ConsumerStatefulWidget {
+  const _PublicApiConfigCard();
+
+  @override
+  ConsumerState<_PublicApiConfigCard> createState() =>
+      _PublicApiConfigCardState();
+}
+
+class _PublicApiConfigCardState extends ConsumerState<_PublicApiConfigCard> {
+  late final TextEditingController _dataGoKrCtrl;
+  late final TextEditingController _kakaoCtrl;
+  bool _obscureDataGoKr = true;
+  bool _obscureKakao = true;
+  bool _isTesting = false;
+  String? _testSummary;
+
+  @override
+  void initState() {
+    super.initState();
+    final cfg = ref.read(tripControllerProvider).apiConfig;
+    _dataGoKrCtrl = TextEditingController(text: cfg.dataGoKrServiceKey);
+    _kakaoCtrl = TextEditingController(text: cfg.kakaoRestApiKey);
+  }
+
+  @override
+  void dispose() {
+    _dataGoKrCtrl.dispose();
+    _kakaoCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveKeys() async {
+    final config = PublicApiConfig(
+      dataGoKrServiceKey: _dataGoKrCtrl.text.trim(),
+      kakaoRestApiKey: _kakaoCtrl.text.trim(),
+    );
+    await ref.read(tripControllerProvider.notifier).updatePublicApiConfig(config);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('API 설정을 기기에 안전하게 저장했습니다.')),
+    );
+  }
+
+  Future<void> _testConnection() async {
+    setState(() => _isTesting = true);
+    final summary =
+        await ref.read(tripControllerProvider.notifier).testLiveApiConnectivity();
+    if (!mounted) return;
+    setState(() {
+      _isTesting = false;
+      _testSummary = summary;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(summary)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final cfg = ref.watch(tripControllerProvider).apiConfig;
+    final hasOfficial = cfg.hasDataGoKrKey || cfg.hasKakaoKey;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppTokens.spaceLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: colors.surfaceMuted,
+                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      ),
+                      child: Icon(
+                        Icons.key_rounded,
+                        size: 18,
+                        color: colors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: AppTokens.spaceSm + 2),
+                    Flexible(
+                      child: Text(
+                        '공공데이터 & 카카오 API 설정 (선택)',
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: hasOfficial ? colors.marginSafeBg : colors.flexBg,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                  ),
+                  child: Text(
+                    hasOfficial ? '공식 API 활성' : '무키 오픈 API 활성',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: hasOfficial ? colors.marginSafe : colors.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'API 키는 기기 로컬 저장소에만 보관되며, 공유 스냅샷 링크에 포함되지 않습니다.',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: colors.textSecondary,
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: AppTokens.spaceMd),
+            TextField(
+              controller: _dataGoKrCtrl,
+              obscureText: _obscureDataGoKr,
+              decoration: InputDecoration(
+                labelText: 'data.go.kr 서비스키 (선택)',
+                hintText: '비워두면 Open-Meteo / OSM 무료 API 사용',
+                suffixIcon: IconButton(
+                  onPressed: () =>
+                      setState(() => _obscureDataGoKr = !_obscureDataGoKr),
+                  icon: Icon(
+                    _obscureDataGoKr
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    size: 19,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppTokens.spaceSm + 2),
+            TextField(
+              controller: _kakaoCtrl,
+              obscureText: _obscureKakao,
+              decoration: InputDecoration(
+                labelText: 'Kakao REST API 키 (선택)',
+                hintText: '입력 시 국내 장소·역지오코딩 정확도 향상',
+                suffixIcon: IconButton(
+                  onPressed: () =>
+                      setState(() => _obscureKakao = !_obscureKakao),
+                  icon: Icon(
+                    _obscureKakao
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    size: 19,
+                  ),
+                ),
+              ),
+            ),
+            if (_testSummary != null) ...<Widget>[
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.marginSafeBg,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                ),
+                child: Text(
+                  _testSummary!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: colors.marginSafe,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: AppTokens.spaceMd),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: SizedBox(
+                    height: 46,
+                    child: OutlinedButton(
+                      onPressed: _isTesting ? null : _testConnection,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 46),
+                      ),
+                      child: _isTesting
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('연결 테스트'),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppTokens.spaceSm),
+                Expanded(
+                  child: SizedBox(
+                    height: 46,
+                    child: ElevatedButton(
+                      onPressed: _saveKeys,
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(0, 46),
+                      ),
+                      child: const Text('API 키 저장'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

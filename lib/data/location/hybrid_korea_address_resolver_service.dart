@@ -3,25 +3,31 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../domain/models/geo_coord.dart';
+import '../../domain/models/public_api_config.dart';
 import '../../domain/repositories/service_contracts.dart';
 import '../../domain/services/address_smart_parser.dart';
 import '../../domain/services/korea_poi_directory.dart';
 import '../../domain/services/region_catalog.dart';
 
-/// Offline-first Korean address resolver combining [KoreaPoiDirectory],
-/// [AddressSmartParser], on-device GPS, and optional Nominatim KR geocoding.
+/// Offline-first Korean/Japanese address resolver combining [KoreaPoiDirectory],
+/// [AddressSmartParser], on-device GPS, optional Kakao Local REST API, and
+/// optional Nominatim geocoding.
 ///
 /// When [httpClient] is `null` or `isOnline` is `false`, performs zero network I/O.
 class HybridKoreaAddressResolverService implements AddressResolverService {
   HybridKoreaAddressResolverService({
     required this.locationService,
     this.httpClient,
+    this.apiConfigGetter,
     this.networkTimeout = const Duration(milliseconds: 2500),
   });
 
   final DeviceLocationService locationService;
   final http.Client? httpClient;
+  final PublicApiConfig Function()? apiConfigGetter;
   final Duration networkTimeout;
+
+  String get _kakaoKey => apiConfigGetter?.call().kakaoRestApiKey.trim() ?? '';
 
   static const Map<String, String> _nominatimHeaders = <String, String>{
     'User-Agent': 'PlanBKR/1.0',
@@ -53,16 +59,32 @@ class HybridKoreaAddressResolverService implements AddressResolverService {
         results.length < limit &&
         isOnline &&
         httpClient != null) {
-      final online = await _searchNominatim(
-        query: trimmed,
-        regionCode: regionCode,
-        near: near,
-        limit: limit - results.length,
-      );
-      final seenAddrs = results.map((e) => e.roadAddress).toSet();
-      for (final item in online) {
-        if (seenAddrs.add(item.roadAddress)) {
-          results.add(item);
+      if (!RegionCatalog.isJapanRegionCode(regionCode) &&
+          _kakaoKey.isNotEmpty) {
+        final kakaoResults = await _searchKakaoLocal(
+          query: trimmed,
+          near: near,
+          limit: limit - results.length,
+        );
+        final seenAddrs = results.map((e) => e.roadAddress).toSet();
+        for (final item in kakaoResults) {
+          if (seenAddrs.add(item.roadAddress)) {
+            results.add(item);
+          }
+        }
+      }
+      if (results.length < limit) {
+        final online = await _searchNominatim(
+          query: trimmed,
+          regionCode: regionCode,
+          near: near,
+          limit: limit - results.length,
+        );
+        final seenAddrs = results.map((e) => e.roadAddress).toSet();
+        for (final item in online) {
+          if (seenAddrs.add(item.roadAddress)) {
+            results.add(item);
+          }
         }
       }
     }
@@ -168,8 +190,19 @@ class HybridKoreaAddressResolverService implements AddressResolverService {
     final suggestions =
         nearest.map((poi) => _fromPoi(poi, near: coord)).toList();
 
-    // 1. Optional online reverse geocoding when enabled.
+    // 1. Optional online reverse geocoding when enabled (Kakao first for KR).
     if (isOnline && httpClient != null) {
+      if (!RegionCatalog.isJapanRegionCode(regionCode) &&
+          _kakaoKey.isNotEmpty) {
+        final kakaoReverse = await _reverseGeocodeKakao(coord);
+        if (kakaoReverse != null) {
+          return CurrentLocationAddressResult(
+            status: DeviceLocationStatus.ok,
+            resolved: kakaoReverse,
+            suggestions: suggestions,
+          );
+        }
+      }
       final reverse = await _reverseGeocodeNominatim(coord);
       if (reverse != null) {
         return CurrentLocationAddressResult(
@@ -339,6 +372,103 @@ class HybridKoreaAddressResolverService implements AddressResolverService {
         roadAddress: displayName,
         coord: coord,
         sourceLabel: '현재 위치 (온라인 주소 변환)',
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<ResolvedPlaceSuggestion>> _searchKakaoLocal({
+    required String query,
+    GeoCoord? near,
+    int limit = 6,
+  }) async {
+    final client = httpClient;
+    final key = _kakaoKey;
+    if (client == null || key.isEmpty) return const <ResolvedPlaceSuggestion>[];
+    try {
+      final uri = Uri.https(
+        'dapi.kakao.com',
+        '/v2/local/search/keyword.json',
+        <String, String>{
+          'query': query,
+          'size': limit.clamp(1, 15).toString(),
+        },
+      );
+      final response = await client
+          .get(uri, headers: <String, String>{'Authorization': 'KakaoAK $key'})
+          .timeout(networkTimeout);
+      if (response.statusCode != 200) return const <ResolvedPlaceSuggestion>[];
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) return const <ResolvedPlaceSuggestion>[];
+      final docs = decoded['documents'];
+      if (docs is! List<dynamic>) return const <ResolvedPlaceSuggestion>[];
+
+      final results = <ResolvedPlaceSuggestion>[];
+      for (final raw in docs) {
+        if (raw is! Map<String, dynamic>) continue;
+        final name = raw['place_name']?.toString().trim() ?? '';
+        final road = raw['road_address_name']?.toString().trim() ?? '';
+        final jibun = raw['address_name']?.toString().trim() ?? '';
+        final lat = double.tryParse(raw['y']?.toString() ?? '');
+        final lng = double.tryParse(raw['x']?.toString() ?? '');
+        if (name.isEmpty || lat == null || lng == null) continue;
+        final coord = GeoCoord(lat: lat, lng: lng);
+        results.add(
+          ResolvedPlaceSuggestion(
+            title: name,
+            roadAddress: road.isNotEmpty ? road : jibun,
+            coord: coord,
+            sourceLabel: '카카오 로컬 검색',
+            distanceKm: near?.distanceKmTo(coord),
+          ),
+        );
+      }
+      return results;
+    } catch (_) {
+      return const <ResolvedPlaceSuggestion>[];
+    }
+  }
+
+  Future<ResolvedPlaceSuggestion?> _reverseGeocodeKakao(GeoCoord coord) async {
+    final client = httpClient;
+    final key = _kakaoKey;
+    if (client == null || key.isEmpty) return null;
+    try {
+      final uri = Uri.https(
+        'dapi.kakao.com',
+        '/v2/local/geo/coord2address.json',
+        <String, String>{
+          'x': coord.lng.toString(),
+          'y': coord.lat.toString(),
+        },
+      );
+      final response = await client
+          .get(uri, headers: <String, String>{'Authorization': 'KakaoAK $key'})
+          .timeout(networkTimeout);
+      if (response.statusCode != 200) return null;
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) return null;
+      final docs = decoded['documents'];
+      if (docs is! List<dynamic> || docs.isEmpty) return null;
+      final first = docs.first;
+      if (first is! Map<String, dynamic>) return null;
+      final road = first['road_address'] is Map<String, dynamic>
+          ? (first['road_address'] as Map<String, dynamic>)
+          : null;
+      final addr = first['address'] is Map<String, dynamic>
+          ? (first['address'] as Map<String, dynamic>)
+          : null;
+      final roadName = road?['address_name']?.toString().trim() ?? '';
+      final jibunName = addr?['address_name']?.toString().trim() ?? '';
+      final resolvedAddr = roadName.isNotEmpty ? roadName : jibunName;
+      if (resolvedAddr.isEmpty) return null;
+      final buildingName = road?['building_name']?.toString().trim() ?? '';
+      return ResolvedPlaceSuggestion(
+        title: buildingName.isNotEmpty ? buildingName : '현재 위치',
+        roadAddress: resolvedAddr,
+        coord: coord,
+        sourceLabel: '현재 위치 (카카오 주소 변환)',
       );
     } catch (_) {
       return null;

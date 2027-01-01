@@ -342,6 +342,7 @@ abstract final class JapanKyushuSeedData {
       totalDays: 4,
       vehicleClass: VehicleSizeClass.compact,
       searchRadiusKm: 12.0,
+      savedPoolPlaces: savedPlaces,
       updatedAt: DateTime(2027, 2, 1, 9, 0),
       events: <TimelineEvent>[
         // Day 1: Fukuoka Airport Pickup -> Dazaifu -> Takeo -> Ureshino Onsen

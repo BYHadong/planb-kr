@@ -5,19 +5,29 @@ import 'package:http/http.dart' as http;
 import '../../domain/models/enums.dart';
 import '../../domain/models/geo_coord.dart';
 import '../../domain/models/place_candidate.dart';
+import '../../domain/models/public_api_config.dart';
 import '../../domain/repositories/service_contracts.dart';
 import '../../domain/services/region_catalog.dart';
 import '../demo/demo_trips_data.dart';
 
-/// Korea Tourism Organization (TourAPI) place candidate service with offline fallback.
+/// Korea Tourism Organization (TourAPI) place candidate service with keyless
+/// Overpass indoor POI enrichment and offline fallback.
 class TourApiPlaceService implements PlaceCandidateService {
   TourApiPlaceService({
     this.httpClient,
     this.serviceKey,
+    this.apiConfigGetter,
   });
 
   final http.Client? httpClient;
   final String? serviceKey;
+  final PublicApiConfig Function()? apiConfigGetter;
+
+  String get _effectiveServiceKey {
+    final direct = serviceKey?.trim() ?? '';
+    if (direct.isNotEmpty) return direct;
+    return apiConfigGetter?.call().dataGoKrServiceKey.trim() ?? '';
+  }
 
   @override
   Future<List<PlaceCandidate>> fetchCandidates({
@@ -40,16 +50,15 @@ class TourApiPlaceService implements PlaceCandidateService {
       return seed;
     }
 
-    if (httpClient != null &&
-        serviceKey != null &&
-        serviceKey!.trim().isNotEmpty) {
+    final effectiveKey = _effectiveServiceKey;
+    if (httpClient != null && effectiveKey.isNotEmpty) {
       try {
         final areaCode = normalized == 'GANGNEUNG' ? '32' : '39';
         final uri = Uri.https(
           'apis.data.go.kr',
           '/B551011/KorService1/areaBasedList1',
           <String, String>{
-            'serviceKey': serviceKey!.trim(),
+            'serviceKey': effectiveKey,
             'numOfRows': '20',
             'pageNo': '1',
             'MobileOS': 'ETC',
@@ -66,11 +75,23 @@ class TourApiPlaceService implements PlaceCandidateService {
           if (parsed.isNotEmpty) return parsed;
         }
       } catch (_) {
-        // Fall through cleanly to offline curated regional dataset.
+        // Fall through cleanly to Overpass / offline curated regional dataset.
       }
     }
 
-    return DemoTripsData.placeCandidatesForRegion(normalized);
+    final seed = DemoTripsData.placeCandidatesForRegion(normalized);
+    if (httpClient != null) {
+      final liveOsm = await _fetchOverpassJapanIndoor(normalized);
+      if (liveOsm.isNotEmpty) {
+        final seen = seed.map((e) => e.name).toSet();
+        return <PlaceCandidate>[
+          ...seed,
+          ...liveOsm.where((e) => seen.add(e.name)),
+        ];
+      }
+    }
+
+    return seed;
   }
 
   List<PlaceCandidate> _parseTourApiResponse(String body) {

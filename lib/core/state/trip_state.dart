@@ -5,6 +5,7 @@ import '../../domain/models/enums.dart';
 import '../../domain/models/parking_candidate.dart';
 import '../../domain/models/patch_models.dart';
 import '../../domain/models/place_candidate.dart';
+import '../../domain/models/public_api_config.dart';
 import '../../domain/models/reservation_draft.dart';
 import '../../domain/models/timeline_event.dart';
 import '../../domain/models/travel_segment.dart';
@@ -38,6 +39,7 @@ class TripState {
     this.undoSnapshot,
     this.lastDeletedEvent,
     this.selectedDayIndex = 0,
+    this.showAllDays = false,
     this.weather,
     this.forceRainSimulation = false,
     this.isOnline = true,
@@ -52,6 +54,7 @@ class TripState {
     this.importedGoogleMapsPreview,
     this.memorySearchQuery = '',
     this.selectedMemoryTags = const <String>{},
+    this.apiConfig = const PublicApiConfig(),
     this.pendingSyncCount = 0,
     this.themeMode = ThemeMode.system,
     this.pendingNavEvent,
@@ -64,6 +67,7 @@ class TripState {
   final TripPlan? undoSnapshot;
   final TimelineEvent? lastDeletedEvent;
   final int selectedDayIndex;
+  final bool showAllDays;
   final WeatherSnapshot? weather;
   final bool forceRainSimulation;
   final bool isOnline;
@@ -78,6 +82,7 @@ class TripState {
   final GoogleMapsListImportPreview? importedGoogleMapsPreview;
   final String memorySearchQuery;
   final Set<String> selectedMemoryTags;
+  final PublicApiConfig apiConfig;
   final int pendingSyncCount;
   final ThemeMode themeMode;
   final TimelineEvent? pendingNavEvent;
@@ -187,6 +192,7 @@ class TripState {
     Object? undoSnapshot = _unset,
     Object? lastDeletedEvent = _unset,
     int? selectedDayIndex,
+    bool? showAllDays,
     Object? weather = _unset,
     bool? forceRainSimulation,
     bool? isOnline,
@@ -201,6 +207,7 @@ class TripState {
     Object? importedGoogleMapsPreview = _unset,
     String? memorySearchQuery,
     Set<String>? selectedMemoryTags,
+    PublicApiConfig? apiConfig,
     int? pendingSyncCount,
     ThemeMode? themeMode,
     Object? pendingNavEvent = _unset,
@@ -219,6 +226,7 @@ class TripState {
           ? this.lastDeletedEvent
           : lastDeletedEvent as TimelineEvent?,
       selectedDayIndex: selectedDayIndex ?? this.selectedDayIndex,
+      showAllDays: showAllDays ?? this.showAllDays,
       weather: identical(weather, _unset)
           ? this.weather
           : weather as WeatherSnapshot?,
@@ -241,6 +249,7 @@ class TripState {
           : importedGoogleMapsPreview as GoogleMapsListImportPreview?,
       memorySearchQuery: memorySearchQuery ?? this.memorySearchQuery,
       selectedMemoryTags: selectedMemoryTags ?? this.selectedMemoryTags,
+      apiConfig: apiConfig ?? this.apiConfig,
       pendingSyncCount: pendingSyncCount ?? this.pendingSyncCount,
       themeMode: themeMode ?? this.themeMode,
       pendingNavEvent: identical(pendingNavEvent, _unset)

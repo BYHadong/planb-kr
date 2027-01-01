@@ -5,22 +5,31 @@ import 'package:http/http.dart' as http;
 import '../../domain/models/enums.dart';
 import '../../domain/models/geo_coord.dart';
 import '../../domain/models/parking_candidate.dart';
+import '../../domain/models/public_api_config.dart';
 import '../../domain/repositories/service_contracts.dart';
 import '../../domain/services/region_catalog.dart';
 import '../demo/demo_trips_data.dart';
 
-/// Korean national parking standard data service with dynamic distance sorting
-/// and vehicle-class filtering.
+/// Korean national parking standard data service with dynamic distance sorting,
+/// keyless Overpass parking enrichment, and vehicle-class filtering.
 class PublicParkingService implements ParkingCandidateService {
   PublicParkingService({
     this.httpClient,
     this.serviceKey,
+    this.apiConfigGetter,
     List<ParkingCandidate>? seedParkings,
   }) : _seedParkings = seedParkings ?? DemoTripsData.parkingCandidates;
 
   final http.Client? httpClient;
   final String? serviceKey;
+  final PublicApiConfig Function()? apiConfigGetter;
   final List<ParkingCandidate> _seedParkings;
+
+  String get _effectiveServiceKey {
+    final direct = serviceKey?.trim() ?? '';
+    if (direct.isNotEmpty) return direct;
+    return apiConfigGetter?.call().dataGoKrServiceKey.trim() ?? '';
+  }
 
   @override
   Future<List<ParkingCandidate>> fetchParkingsNear({
@@ -30,7 +39,9 @@ class PublicParkingService implements ParkingCandidateService {
   }) async {
     var pool = _seedParkings;
 
-    if (RegionCatalog.isJapanCoord(targetCoord) && httpClient != null) {
+    final isJp = RegionCatalog.isJapanCoord(targetCoord);
+    final effectiveKey = _effectiveServiceKey;
+    if (isJp && httpClient != null) {
       final liveJp = await _fetchOverpassJapanParkings(targetCoord);
       if (liveJp.isNotEmpty) {
         final seen = _seedParkings.map((e) => e.id).toSet();
@@ -39,15 +50,13 @@ class PublicParkingService implements ParkingCandidateService {
           ...liveJp.where((e) => seen.add(e.id)),
         ];
       }
-    } else if (httpClient != null &&
-        serviceKey != null &&
-        serviceKey!.trim().isNotEmpty) {
+    } else if (httpClient != null && effectiveKey.isNotEmpty) {
       try {
         final uri = Uri.https(
           'api.data.go.kr',
           '/openapi/tn_pubr_prkplce_info_api',
           <String, String>{
-            'serviceKey': serviceKey!.trim(),
+            'serviceKey': effectiveKey,
             'pageNo': '1',
             'numOfRows': '30',
             'type': 'json',
@@ -64,6 +73,18 @@ class PublicParkingService implements ParkingCandidateService {
         }
       } catch (_) {
         // Fall through cleanly to offline regional dataset.
+      }
+    } else if (httpClient != null) {
+      final liveKr = await _fetchOverpassJapanParkings(
+        targetCoord,
+        fallbackLabel: '인근 주차장 (OSM)',
+      );
+      if (liveKr.isNotEmpty) {
+        final seen = _seedParkings.map((e) => e.id).toSet();
+        pool = <ParkingCandidate>[
+          ..._seedParkings,
+          ...liveKr.where((e) => seen.add(e.id)),
+        ];
       }
     }
 
@@ -132,8 +153,9 @@ class PublicParkingService implements ParkingCandidateService {
   }
 
   Future<List<ParkingCandidate>> _fetchOverpassJapanParkings(
-    GeoCoord targetCoord,
-  ) async {
+    GeoCoord targetCoord, {
+    String fallbackLabel = '인근 코인주차장',
+  }) async {
     try {
       final query = '''
 [out:json][timeout:6];
@@ -172,7 +194,7 @@ out center 15;
         final name = (tags['name:ko'] ?? tags['name:ja'] ?? tags['name'])
                 ?.toString()
                 .trim() ??
-            '인근 코인주차장';
+            fallbackLabel;
         final feeTag = tags['fee']?.toString().toLowerCase();
         final feeSummary = feeTag == 'no'
             ? '무료 (OSM)'

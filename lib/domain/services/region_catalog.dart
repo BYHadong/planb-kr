@@ -64,6 +64,11 @@ class RegionCatalog {
   static GeoCoord defaultCoordForRegion(String regionCode) {
     return switch (regionCode.trim().toUpperCase()) {
       'GANGNEUNG' => const GeoCoord(lat: 37.7519, lng: 128.8761),
+      'SEOUL' => const GeoCoord(lat: 37.5665, lng: 126.9780),
+      'BUSAN' => const GeoCoord(lat: 35.1796, lng: 129.0756),
+      'GYEONGJU' => const GeoCoord(lat: 35.8562, lng: 129.2247),
+      'YEOSU' => const GeoCoord(lat: 34.7604, lng: 127.6622),
+      'SOKCHO' => const GeoCoord(lat: 38.2070, lng: 128.5918),
       'KYUSHU' || 'FUKUOKA' || 'JP' || 'JAPAN' =>
         const GeoCoord(lat: 33.5902, lng: 130.4017),
       'SAGA' => const GeoCoord(lat: 33.2494, lng: 130.2988),
@@ -81,6 +86,11 @@ class RegionCatalog {
     return switch (regionCode.trim().toUpperCase()) {
       'JEJU' => '제주 애월·공항',
       'GANGNEUNG' => '강릉 경포·안목',
+      'SEOUL' => '서울 도심',
+      'BUSAN' => '부산 해운대·부산역',
+      'GYEONGJU' => '경주 보문·황리단길',
+      'YEOSU' => '여수 엑스포·해안',
+      'SOKCHO' => '속초 해변·터미널',
       'KYUSHU' => '일본 규슈',
       'FUKUOKA' => '후쿠오카',
       'NAGASAKI' => '나가사키',

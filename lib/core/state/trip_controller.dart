@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/google_maps/google_maps_list_import_service.dart';
 import '../../data/location/hybrid_korea_address_resolver_service.dart';
 import '../../data/location/platform_location_service.dart';
+import '../../data/public_data/api_key_box.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/geo_coord.dart';
 import '../../domain/models/parking_candidate.dart';
 import '../../domain/models/patch_models.dart';
+import '../../domain/models/public_api_config.dart';
 import '../../domain/models/reservation_draft.dart';
 import '../../domain/models/sync_queue_item.dart';
 import '../../domain/models/timeline_event.dart';
@@ -93,6 +95,24 @@ final googleMapsListImportServiceProvider =
   (ref) => GoogleMapsListImportServiceImpl(),
 );
 
+final apiKeyBoxProvider = Provider<ApiKeyBox>((ref) => ApiKeyBox());
+
+final apiConfigStorageServiceProvider = Provider<ApiConfigStorageService>(
+  (ref) => _InMemoryApiConfigStorage(),
+);
+
+class _InMemoryApiConfigStorage implements ApiConfigStorageService {
+  PublicApiConfig _config = const PublicApiConfig();
+
+  @override
+  Future<PublicApiConfig> loadApiConfig() async => _config;
+
+  @override
+  Future<void> saveApiConfig(PublicApiConfig config) async {
+    _config = config;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Trip Controller Provider
 // ---------------------------------------------------------------------------
@@ -148,12 +168,16 @@ class TripController extends Notifier<TripState> {
       }
       final undo = await _storageService.loadUndoSnapshot();
       final pendingItems = await _syncService.getPendingItems();
+      final apiConfig = await ref.read(apiConfigStorageServiceProvider).loadApiConfig();
+      ref.read(apiKeyBoxProvider).config = apiConfig;
 
       state = state.copyWith(
         activeTrip: trip,
         archivedTrips: archives,
         undoSnapshot: undo,
         selectedDayIndex: 0,
+        showAllDays: false,
+        apiConfig: apiConfig,
         pendingSyncCount: pendingItems.length,
         isLoading: false,
       );
@@ -195,10 +219,111 @@ class TripController extends Notifier<TripState> {
     final clamped = dayIndex.clamp(0, trip.totalDays - 1);
     state = state.copyWith(
       selectedDayIndex: clamped,
+      showAllDays: false,
       pendingPatch: null,
       pendingValidation: null,
       nearbyParkings: const <ParkingCandidate>[],
     );
+  }
+
+  void setShowAllDays(bool value) {
+    state = state.copyWith(showAllDays: value);
+  }
+
+  Future<bool> selectTripAndDay(
+    String tripId, {
+    int? dayIndex,
+    bool showAllDays = false,
+  }) async {
+    final active = state.activeTrip;
+    if (active != null && active.tripId == tripId) {
+      final clamped = (dayIndex ?? state.selectedDayIndex)
+          .clamp(0, active.totalDays - 1);
+      state = state.copyWith(
+        selectedDayIndex: clamped,
+        showAllDays: showAllDays,
+      );
+      return true;
+    }
+    final ok = await activateArchivedTrip(tripId);
+    if (!ok) return false;
+    final updatedActive = state.activeTrip;
+    if (updatedActive != null) {
+      final clamped = (dayIndex ?? 0).clamp(0, updatedActive.totalDays - 1);
+      state = state.copyWith(
+        selectedDayIndex: clamped,
+        showAllDays: showAllDays,
+      );
+    }
+    return true;
+  }
+
+  /// Updates title/startDate/totalDays on either the active trip or an archived
+  /// trip, shifting event dates proportionally when [startDate] changes.
+  Future<bool> updateTripMetadataById(
+    String tripId, {
+    String? title,
+    DateTime? startDate,
+    int? totalDays,
+  }) async {
+    TripPlan applyEdit(TripPlan source) {
+      final nextStart = startDate != null
+          ? DateTime(startDate.year, startDate.month, startDate.day)
+          : source.startDate;
+      final delta = nextStart.difference(
+        DateTime(
+          source.startDate.year,
+          source.startDate.month,
+          source.startDate.day,
+        ),
+      );
+      final nextDays = (totalDays ?? source.totalDays).clamp(1, 30);
+      final shiftedEvents = delta == Duration.zero
+          ? source.events
+          : source.events
+              .map(
+                (e) => e.copyWith(
+                  startTime: e.startTime.add(delta),
+                  endTime: e.endTime.add(delta),
+                ),
+              )
+              .toList();
+      return source.copyWith(
+        title: title != null && title.trim().isNotEmpty
+            ? title.trim()
+            : source.title,
+        startDate: nextStart,
+        totalDays: nextDays,
+        events: shiftedEvents,
+        updatedAt: DateTime.now(),
+      );
+    }
+
+    final active = state.activeTrip;
+    if (active != null && active.tripId == tripId) {
+      final updated = applyEdit(active);
+      await _storageService.saveActiveTrip(updated);
+      state = state.copyWith(
+        activeTrip: updated,
+        selectedDayIndex: state.selectedDayIndex.clamp(0, updated.totalDays - 1),
+        statusMessage: '"${updated.title}" 일정 정보를 수정했습니다.',
+        errorMessage: null,
+      );
+      return true;
+    }
+
+    final idx = state.archivedTrips.indexWhere((t) => t.tripId == tripId);
+    if (idx == -1) return false;
+    final updated = applyEdit(state.archivedTrips[idx]);
+    final nextArchives = List<TripPlan>.from(state.archivedTrips);
+    nextArchives[idx] = updated;
+    await _storageService.saveArchivedTrips(nextArchives);
+    state = state.copyWith(
+      archivedTrips: nextArchives,
+      statusMessage: '"${updated.title}" 일정 정보를 수정했습니다.',
+      errorMessage: null,
+    );
+    return true;
   }
 
   Future<void> refreshWeather() async {
@@ -1140,11 +1265,22 @@ class TripController extends Notifier<TripState> {
 
   /// Applies the staged Google Maps Plan A preview as the active trip and
   /// archives the outgoing active trip so nothing is lost.
-  Future<bool> applyImportedGoogleMapsPlanA() async {
+  Future<bool> applyImportedGoogleMapsPlanA({
+    bool preferCuratedKyushu = false,
+  }) async {
     final preview = state.importedGoogleMapsPreview;
     if (preview == null) return false;
 
-    final nextTrip = preview.draftPlan.copyWith(updatedAt: DateTime.now());
+    final service = ref.read(googleMapsListImportServiceProvider);
+    final nextTrip = service is GoogleMapsListImportServiceImpl
+        ? service.buildPlanFromSelection(
+            preview: preview,
+            preferCuratedKyushu: preferCuratedKyushu,
+          )
+        : preview.draftPlan.copyWith(
+            savedPoolPlaces: preview.items,
+            updatedAt: DateTime.now(),
+          );
     final nextArchives = List<TripPlan>.from(state.archivedTrips);
     nextArchives.removeWhere((t) => t.tripId == nextTrip.tripId);
     final prevActive = state.activeTrip;
@@ -1164,6 +1300,7 @@ class TripController extends Notifier<TripState> {
       undoSnapshot: null,
       lastDeletedEvent: null,
       selectedDayIndex: 0,
+      showAllDays: false,
       importedGoogleMapsPreview: null,
       pendingPatch: null,
       pendingValidation: null,
@@ -1175,6 +1312,148 @@ class TripController extends Notifier<TripState> {
     );
     await refreshWeather();
     return true;
+  }
+
+  void toggleGoogleMapsPreviewItem(int index) {
+    final preview = state.importedGoogleMapsPreview;
+    if (preview == null || index < 0 || index >= preview.items.length) return;
+    final next = Set<int>.from(preview.selectedIndices);
+    if (!next.add(index)) {
+      next.remove(index);
+    }
+    state = state.copyWith(
+      importedGoogleMapsPreview: preview.copyWith(selectedIndices: next),
+    );
+  }
+
+  void setAllGoogleMapsPreviewItems(bool selected) {
+    final preview = state.importedGoogleMapsPreview;
+    if (preview == null) return;
+    final next = selected
+        ? Set<int>.from(List<int>.generate(preview.items.length, (i) => i))
+        : <int>{};
+    state = state.copyWith(
+      importedGoogleMapsPreview: preview.copyWith(selectedIndices: next),
+    );
+  }
+
+  void applyRecommendedKyushuPresetSelection() {
+    final preview = state.importedGoogleMapsPreview;
+    if (preview == null) return;
+    const curatedNames = <String>{
+      '토요타렌터카 후쿠오카공항 국제선점',
+      '다자이후 텐만구',
+      '이데 짬뽕 본점',
+      '소안 요코초',
+      'Wataya Besso',
+      '나가사키 바이오 파크',
+      '코잔로',
+      '후쿠사야 본점',
+      '이나사산 전망대',
+      '나가사키 하우스 부라부라',
+      '쇼오켄 본점',
+      'teamLab Forest Fukuoka',
+      '캐널시티 하카타',
+      '나카스 포장마차 거리',
+      '위베이스 하카다',
+      '미야지다케 신사',
+      '동물의숲 우미노나카미치카이힌 공원',
+      '라라포트 후쿠오카',
+    };
+    final selected = <int>{};
+    for (var i = 0; i < preview.items.length; i++) {
+      if (curatedNames.contains(preview.items[i].name)) {
+        selected.add(i);
+      }
+    }
+    state = state.copyWith(
+      importedGoogleMapsPreview: preview.copyWith(
+        selectedIndices: selected,
+        customTotalDays: 4,
+      ),
+    );
+  }
+
+  void updateGoogleMapsPreviewSchedule({
+    DateTime? startDate,
+    int? totalDays,
+    bool? includeAllSelectedOnTimeline,
+  }) {
+    final preview = state.importedGoogleMapsPreview;
+    if (preview == null) return;
+    state = state.copyWith(
+      importedGoogleMapsPreview: preview.copyWith(
+        customStartDate: startDate ?? preview.customStartDate,
+        customTotalDays: (totalDays ?? preview.customTotalDays).clamp(1, 30),
+        selectedIndices: includeAllSelectedOnTimeline == true
+            ? Set<int>.from(List<int>.generate(preview.items.length, (i) => i))
+            : preview.selectedIndices,
+      ),
+    );
+  }
+
+  /// Adds a saved pool place onto the next open time slot of [dayIndex].
+  Future<void> addSavedPoolPlaceToTimeline(
+    GoogleMapsListPlaceItem item, {
+    int? dayIndex,
+  }) async {
+    final trip = state.activeTrip;
+    if (trip == null) return;
+    final targetDay = (dayIndex ?? state.selectedDayIndex)
+        .clamp(0, trip.totalDays - 1);
+    final dayDate = trip.dateForDayIndex(targetDay);
+    final existing = trip.eventsForDay(targetDay);
+    DateTime start;
+    if (existing.isEmpty) {
+      start = DateTime(dayDate.year, dayDate.month, dayDate.day, 10, 0);
+    } else {
+      start = existing.last.endTime.add(const Duration(minutes: 20));
+    }
+    final end = start.add(const Duration(minutes: 60));
+    final newEvent = TimelineEvent(
+      id: 'pool_${DateTime.now().microsecondsSinceEpoch}',
+      dayIndex: targetDay,
+      title: item.name,
+      subtitle: item.note ?? '저장된 후보 장소에서 추가',
+      category: item.category,
+      startTime: start,
+      endTime: end,
+      coord: item.coord,
+      address: item.address,
+      isLocked: item.isLocked,
+      isIndoor: item.isIndoor,
+      priority: item.isLocked ? 5 : 3,
+      source: ReservationSource.googleMapsList,
+      notes: item.note,
+      tags: item.defaultTags,
+    );
+    await addTimelineEvent(newEvent);
+  }
+
+  Future<void> updatePublicApiConfig(PublicApiConfig config) async {
+    ref.read(apiKeyBoxProvider).config = config;
+    await ref.read(apiConfigStorageServiceProvider).saveApiConfig(config);
+    state = state.copyWith(
+      apiConfig: config,
+      statusMessage: 'API 설정을 기기에 안전하게 저장했습니다.',
+    );
+    await refreshWeather();
+  }
+
+  Future<String> testLiveApiConnectivity() async {
+    final trip = state.activeTrip;
+    final region = trip?.regionCode ?? 'JEJU';
+    final weather = await _weatherService.fetchCurrentWeather(
+      regionCode: region,
+      forceRainSimulation: false,
+    );
+    final mode = state.apiConfig.hasDataGoKrKey
+        ? '공공데이터 공식 API'
+        : '무키 오픈 API(Open-Meteo/OSM)';
+    final kakao = state.apiConfig.hasKakaoKey ? ' · 카카오 로컬 활성' : '';
+    final summary = '$mode 연결 확인: ${weather.badgeText}$kakao';
+    state = state.copyWith(statusMessage: summary);
+    return summary;
   }
 
   void clearGoogleMapsPreview() {
